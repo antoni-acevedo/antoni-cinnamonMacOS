@@ -52,8 +52,9 @@ backups.
   sustituye Muffin.
 - Instala Ulauncher (PPA oficial en Ubuntu/Mint, repositorio/AUR en Arch/CachyOS,
   repositorio en Fedora); en Arch puede compilarlo con `makepkg` si no hay
-  `paru`/`yay`. Aplica Liquid Glass Dark, activa el inicio de sesión y configura
-  el atajo `Alt+q`.
+  `paru`/`yay`. En CachyOS reevalúa mirrors y reintenta una vez ante errores de
+  descarga/firma. Aplica Liquid Glass Dark, activa el inicio de sesión y
+  configura el atajo `Alt+q`.
 - El perfil pone Plank en autoinicio y selecciona `Big Sur Dark` para el dock.
 - Instala y habilita únicamente `RoundedCorners@klangman` con radio 17 px y sus
   preferencias del menú/app title; reemplaza extensiones del destino para evitar

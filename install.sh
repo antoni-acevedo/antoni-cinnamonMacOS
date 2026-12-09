@@ -140,7 +140,23 @@ install_ulauncher() {
         build_dir="$(mktemp -d)"
         trap 'rm -rf -- "$build_dir"' RETURN
         git clone https://aur.archlinux.org/ulauncher.git "$build_dir/ulauncher"
-        (cd "$build_dir/ulauncher" && makepkg -si --needed)
+        if ! (cd "$build_dir/ulauncher" && makepkg -si --needed) \
+          2>&1 | tee "$build_dir/makepkg.log"; then
+          if grep -Eiq '404|invalid or corrupted package|firma.*no es válida|signature.*invalid|PGP signature' \
+            "$build_dir/makepkg.log"; then
+            if ! command -v cachyos-rate-mirrors >/dev/null 2>&1; then
+              die "Falló la descarga/verificación de dependencias y no está cachyos-rate-mirrors. Actualiza los mirrors del sistema y vuelve a ejecutar."
+            fi
+            log "Error de mirror/firma detectado; renovando mirrors CachyOS y reintentando una vez."
+            sudo cachyos-rate-mirrors
+            sudo pacman -Syy
+            if ! (cd "$build_dir/ulauncher" && makepkg -si --needed); then
+              die "Ulauncher sigue sin instalarse tras renovar mirrors; revisa mirrors y keyring del sistema."
+            fi
+          else
+            die "Falló la compilación/instalación de Ulauncher desde AUR; revisa el error anterior."
+          fi
+        fi
         trap - RETURN
       fi
       ;;
