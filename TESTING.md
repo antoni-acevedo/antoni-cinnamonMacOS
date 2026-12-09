@@ -51,6 +51,30 @@ lectura, sin carpeta compartida. En la VM:
 - Mint 22.3 no contiene las claves `org.cinnamon.muffin.window-gap*`; se
   omitieron con aviso. No se validó el comportamiento visual de gaps ni la
   activación del dock tras un inicio de sesión nuevo.
+- El parche aplica limpiamente al commit upstream Muffin 6.8.6
+  (`aae4394eb25407f7de1c9b7dff77b3969c01ada9`), y su XML pasa parseo. Una
+  compilación X11 terminó en `/tmp` en el anfitrión; no se instaló ni ejecutó.
+- Se intentó compilar dentro de esta VM Mint 22.3, que trae Cinnamon/Muffin
+  6.6.2 (pareja incompatible con el objetivo 6.8.4/6.8.6). El intento no llegó
+  a completarse: quedó activado el backend nativo al configurar la compilación.
+  No se reemplazó Muffin del sistema ni se probó el comportamiento visual.
+- La validación visual del instalador Muffin queda pendiente; resultado parcial
+  detallado en la prueba Arch de abajo.
+
+### Prueba del instalador Muffin en Arch (8 dic 2026)
+
+- Arch Linux live en QEMU/KVM, `-snapshot`, proyecto transferido en FAT de solo
+  lectura. Se alineó desde Cinnamon 6.8.5/Muffin 6.8.7 al par oficial archivado
+  Cinnamon 6.8.4-1/Muffin 6.8.6-1; las firmas de ambos paquetes se verificaron.
+- `muffin/install.sh` compiló y luego instaló Muffin parcheado 6.8.6-2. `pacman
+  -Q` confirmó Cinnamon 6.8.4-1 y Muffin 6.8.6-2. Se confirmó que existe la
+  clave `window-gap` y que acepta/retiene el valor 24.
+- Durante la prueba se detectó y corrigió que el instalador podía seleccionar
+  primero el paquete auxiliar `muffin-debug` en vez del paquete `muffin`.
+- No se pudo completar la comprobación visual: Xorg arrancó en negro y `startx`
+  como usuario de prueba fue rechazado por la política de consola del live ISO.
+  Por tanto, compilación e instalación quedaron verificadas, pero no se afirma
+  todavía que el espaciado se vea correctamente en ventanas reales.
 
 Alcance de la validación: smoke test satisfactorio en Mint 22.3 live. No prueba
 instalaciones persistentes, todas las variantes de distro, login nuevo ni

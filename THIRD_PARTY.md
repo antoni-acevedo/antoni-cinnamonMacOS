@@ -17,6 +17,9 @@
   está en `payload/icons/Bibata-Modern-Classic`.
 - `apple-mark.svg` es el icono de menú que ya se usaba en la configuración
   original; revisar derechos/atribución antes de redistribuir públicamente.
+- **Muffin** — parche opcional contra `linuxmint/muffin` 6.8.6, proyecto GPL-2.0-or-later.
+  No se incluye su código fuente completo; ver `muffin/README.md` y el aviso de
+  compatibilidad antes de aplicar el diff.
 - El wallpaper es un archivo personal incluido para reproducir este escritorio;
   no se concede licencia de redistribución. Retirarlo si se publica el proyecto.
 

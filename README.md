@@ -39,11 +39,11 @@ inicial se conserva en el directorio de backups.
 
 ## Alcance y seguridad
 
-- No se compila ni reemplaza Cinnamon/Muffin. Si una distribución no tiene las
-  claves personalizadas de gaps, `configure.py` las omite; los gaps actuales de
-  10 px funcionan donde el esquema ya los admite. El parche histórico de Muffin
-  para permitir valores >64 px no es portable como simple ajuste de usuario y
-  queda fuera del instalador inicial.
+- El instalador general no compila ni reemplaza Cinnamon/Muffin. Si una
+  distribución no tiene las claves de gaps, `configure.py` las omite. El parche
+  opcional y el instalador separado para Muffin 6.8.6 están en [`muffin/`](muffin/);
+  este último alinea Cinnamon 6.8.4/Muffin 6.8.6 si el repositorio lo ofrece y
+  advierte antes de reemplazar los paquetes del escritorio.
 - No instala Ulauncher ni corrige su error de lanzamiento; solo instala el tema
   Liquid Glass Dark y preferencias si ya se usa Ulauncher.
 - El perfil pone Plank en autoinicio y deja seleccionado el tema de dock `Default`,

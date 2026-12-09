@@ -1,0 +1,135 @@
+diff --git a/data/org.cinnamon.muffin.gschema.xml.in b/data/org.cinnamon.muffin.gschema.xml.in
+index de98813..19f4b9c 100644
+--- a/data/org.cinnamon.muffin.gschema.xml.in
++++ b/data/org.cinnamon.muffin.gschema.xml.in
+@@ -43,6 +43,41 @@
+       </description>
+     </key>
+ 
++    <key name="window-gap" type="i">
++      <default>0</default>
++      <range min="0" max="2147483647"/>
++      <summary>Window gap</summary>
++      <description>Base gap around maximized and tiled windows, in pixels.</description>
++    </key>
++
++    <key name="window-gap-top" type="i">
++      <default>-1</default>
++      <range min="-1" max="2147483647"/>
++      <summary>Top window gap</summary>
++      <description>Top gap in pixels; -1 inherits the base gap.</description>
++    </key>
++
++    <key name="window-gap-right" type="i">
++      <default>-1</default>
++      <range min="-1" max="2147483647"/>
++      <summary>Right window gap</summary>
++      <description>Right gap in pixels; -1 inherits the base gap.</description>
++    </key>
++
++    <key name="window-gap-bottom" type="i">
++      <default>-1</default>
++      <range min="-1" max="2147483647"/>
++      <summary>Bottom window gap</summary>
++      <description>Bottom gap in pixels; -1 uses the base gap plus 8 pixels.</description>
++    </key>
++
++    <key name="window-gap-left" type="i">
++      <default>-1</default>
++      <range min="-1" max="2147483647"/>
++      <summary>Left window gap</summary>
++      <description>Left gap in pixels; -1 inherits the base gap.</description>
++    </key>
++
+     <key name="edge-resistance-window" type="b">
+       <default>true</default>
+       <summary>Enable edge resistance between windows</summary>
+diff --git a/src/core/constraints.c b/src/core/constraints.c
+index c57083d..72c4604 100644
+--- a/src/core/constraints.c
++++ b/src/core/constraints.c
+@@ -1193,6 +1193,33 @@ constrain_modal_dialog (MetaWindow         *window,
+                                                      check_only);
+ }
+ 
++static gboolean
++apply_window_gaps (MetaRectangle *area)
++{
++  static GSettings *settings;
++  int base_gap, top, right, bottom, left;
++
++  if (!settings)
++    settings = g_settings_new ("org.cinnamon.muffin");
++
++  base_gap = g_settings_get_int (settings, "window-gap");
++  top = g_settings_get_int (settings, "window-gap-top");
++  right = g_settings_get_int (settings, "window-gap-right");
++  bottom = g_settings_get_int (settings, "window-gap-bottom");
++  left = g_settings_get_int (settings, "window-gap-left");
++
++  top = top < 0 ? base_gap : top;
++  right = right < 0 ? base_gap : right;
++  bottom = bottom < 0 ? base_gap + 8 : bottom;
++  left = left < 0 ? base_gap : left;
++
++  area->x += left;
++  area->y += top;
++  area->width = MAX (1, area->width - left - right);
++  area->height = MAX (1, area->height - top - bottom);
++  return TRUE;
++}
++
+ static gboolean
+ constrain_maximization (MetaWindow         *window,
+                         ConstraintInfo     *info,
+@@ -1246,7 +1273,10 @@ constrain_maximization (MetaWindow         *window,
+                                                 &info->entire_monitor,
+                                                 direction,
+                                                 active_workspace_struts);
+-   }
++    }
++
++  if (!META_WINDOW_TILED_MAXIMIZED (window))
++    apply_window_gaps (&target_size);
+ 
+   /* Check min size constraints; max size constraints are ignored for maximized
+    * windows, as per bug 327543.
+diff --git a/src/core/window.c b/src/core/window.c
+index e4489b7..af14f34 100644
+--- a/src/core/window.c
++++ b/src/core/window.c
+@@ -7538,6 +7538,8 @@ meta_window_get_tile_area (MetaWindow    *window,
+   MetaRectangle work_area;
+   int tile_monitor_number;
+   double vfraction, hfraction;
++  static GSettings *gap_settings;
++  int base_gap, top_gap, right_gap, bottom_gap, left_gap;
+ 
+   g_return_if_fail (tile_mode != META_TILE_NONE);
+ 
+@@ -7567,6 +7569,25 @@ meta_window_get_tile_area (MetaWindow    *window,
+       default:
+         break;
+     }
++
++  if (!gap_settings)
++    gap_settings = g_settings_new ("org.cinnamon.muffin");
++
++  base_gap = g_settings_get_int (gap_settings, "window-gap");
++  top_gap = g_settings_get_int (gap_settings, "window-gap-top");
++  right_gap = g_settings_get_int (gap_settings, "window-gap-right");
++  bottom_gap = g_settings_get_int (gap_settings, "window-gap-bottom");
++  left_gap = g_settings_get_int (gap_settings, "window-gap-left");
++
++  top_gap = top_gap < 0 ? base_gap : top_gap;
++  right_gap = right_gap < 0 ? base_gap : right_gap;
++  bottom_gap = bottom_gap < 0 ? base_gap + 8 : bottom_gap;
++  left_gap = left_gap < 0 ? base_gap : left_gap;
++
++  tile_area->x += left_gap;
++  tile_area->y += top_gap;
++  tile_area->width = MAX (1, tile_area->width - left_gap - right_gap);
++  tile_area->height = MAX (1, tile_area->height - top_gap - bottom_gap);
+ }
+ 
+ gboolean
