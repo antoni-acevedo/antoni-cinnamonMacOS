@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Plank
+Comment=macOS-style application dock
+Exec=plank
+OnlyShowIn=X-Cinnamon;
+X-GNOME-Autostart-enabled=true

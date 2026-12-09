@@ -1,0 +1,43 @@
+/* Radio de ventanas (Rounded Window Corners Native) */
+:root { --window-radius: 12px; }
+@import 'colors.css';
+
+/* Nautilus: dark macOS-inspired unified chrome and content. */
+window.nautilus-window,
+window.nautilus-window .background,
+window.nautilus-window .view {
+  background-color: #24262b;
+  color: #f2f3f5;
+}
+
+window.nautilus-window headerbar,
+window.nautilus-window .titlebar {
+  background-color: #24262b;
+  background-image: none;
+  color: #f2f3f5;
+  box-shadow: none;
+  border-bottom: 1px solid #36383d;
+}
+
+window.nautilus-window .sidebar,
+window.nautilus-window .navigation-sidebar,
+window.nautilus-window placessidebar,
+window.nautilus-window placessidebar list {
+  background-color: #24262b;
+  color: #d8d9dc;
+}
+
+window.nautilus-window placessidebar row {
+  color: #d8d9dc;
+}
+
+window.nautilus-window placessidebar row:selected {
+  background-color: #3478f6;
+  color: #ffffff;
+}
+
+window.nautilus-window .view:selected,
+window.nautilus-window .view:selected:focus {
+  background-color: #3478f6;
+  color: #ffffff;
+}

@@ -1,0 +1,8 @@
+{
+  "uuid": "macOSDashboard@local",
+  "name": "Desktop Dashboard",
+  "description": "A clean desktop dashboard with clock, calendar, system, storage and weather.",
+  "icon": "view-grid-symbolic",
+  "prevent-decorations": true,
+  "max-instances": 4
+}

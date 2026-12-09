@@ -1,0 +1,218 @@
+REGISTRO DE PERSONALIZACIÓN DE CINNAMON
+========================================
+
+Propósito
+---------
+Inventario de los cambios realizados durante esta sesión y de los valores que
+se comprobaron al redactar este archivo. Sirve como referencia para reconstruir
+la apariencia y el comportamiento actuales. No es una copia de seguridad de
+los archivos completos: las rutas que siguen contienen la configuración real.
+
+IMPORTANTE: se distingue entre el estado actualmente leído y cambios que se
+hicieron pero cuya activación no coincide con el estado leído. No se debe asumir
+que un valor histórico continúa activo. No se modificó nada adicional al crear
+este registro.
+
+1. ESTADO ACTUAL COMPROBADO
+--------------------------
+
+Entorno:
+- Tema de Cinnamon: MacMenu.
+- Tema GTK: Adwaita-dark.
+- Tema de iconos: WhiteSur-dark.
+- Fuente de interfaz: Noto Sans 10.
+- Administrador predeterminado para inode/directory: org.gnome.Nautilus.desktop.
+- Fondo Cinnamon: /home/antoni/Imágenes/Wallpapers/macos-27-golden-4480x3088-26625.png
+  (modo zoom; Cinnamon informa background-mode='mirror').
+- Escritorio XDG: /home/antoni/Escritorio.
+- Panel habilitado: panel1, arriba. Applets habilitados (orden actual de
+  GSettings):
+  menu@cinnamon.org (izquierda, posición 0)
+  maximus-title@hanspr (izquierda, posición 1)
+  systray, xapp-status, notificaciones, impresoras, unidades extraíbles,
+  teclado, favoritos, red, sonido, energía y calendario en la zona derecha.
+- Extensión habilitada: RoundedCorners@klangman.
+
+Widgets de escritorio (desklet local):
+- UUID: macOSDashboard@local; máximo de instancias: 4; sin decoraciones.
+- GSettings enabled-desklets leído al redactar:
+  macOSDashboard@local:1:75:125
+  macOSDashboard@local:2:75:325
+  macOSDashboard@local:3:75:850
+  macOSDashboard@local:4:75:525
+- Las coordenadas guardadas pueden no ser idénticas a la posición visual: a lo
+  largo de la sesión se reajustaron mediante Cinnamon y hubo lecturas distintas
+  entre coordenadas guardadas y actores en pantalla. No se inventa aquí una
+  posición visual que no se volvió a verificar.
+- Instancia 1: fecha y reloj; fecha en mayúsculas, reloj de 116 px.
+- Instancia 2: CPU, RAM, clima actual de Apartadó (Open-Meteo), sensación
+  térmica y humedad. Actualización del clima cada 15 minutos; refresco general
+  cada 30 segundos.
+- Instancia 3: almacenamiento del sistema raíz (/), espacio usado y libre.
+- Instancia 4: calendario mensual con navegación anterior/siguiente, mes
+  centrado entre flechas y día actual resaltado. Ancho de cabecera y grilla:
+  280 px; celdas de 32 px.
+- Separación vertical entre elementos internos de widgets: 10 px. Esto no
+  define ni modifica el espacio entre widgets.
+- El clima se consulta en las coordenadas de Apartadó (latitud 7.882,
+  longitud -76.625), zona horaria America/Bogota.
+
+Panel, título de ventana:
+- Applet personalizado maximus-title@hanspr en panel superior, junto al menú.
+- Cuando no hay ventana enfocada o está enfocado el escritorio, muestra
+  «Escritorio - Inicio».
+- Al enfocarse una aplicación, conserva el título de esa ventana. Longitud
+  máxima configurada por defecto en el esquema: 60 caracteres; regex por
+  defecto: (?:https?|about):.+? - ?; color de foco por defecto #5dabf9.
+
+Gaps de ventanas (Muffin):
+- Valores EFECTIVOS leídos actualmente:
+  window-gap=10; window-gap-top=-1; window-gap-right=-1;
+  window-gap-bottom=10; window-gap-left=-1.
+- -1 significa heredar el gap base para arriba, derecha e izquierda. La
+  descripción del esquema indica que abajo hereda el gap base más 8 px; aun
+  así, el valor explícito leído para bottom es 10, no -1. Por ello no se debe
+  afirmar que abajo está actualmente en 18 u 80 px.
+- Los gaps se diseñaron para afectar ventanas maximizadas o acopladas, no las
+  ventanas normales. Se solicitó permitir valores superiores a 64 px.
+- El rango que informó GSettings para bottom es -1..2147483647.
+- Hay modificaciones fuente anotadas en la sección 3; el valor actualmente
+  leído por GSettings no coincide con el valor inferior de 80 px que se había
+  solicitado/probado históricamente. Verificar qué binario/esquema se instaló
+  antes de intentar reconstruir el comportamiento de gaps.
+
+GTK4 / Nautilus:
+- ~/.config/gtk-4.0/gtk.css contiene CSS oscuro limitado a Nautilus: fondo
+  #24262b, texto claro, barra superior oscura sin sombra, separador #36383d,
+  barra lateral oscura y selección azul #3478f6.
+- También incluye la variable --window-radius: 12px y @import 'colors.css'.
+- El archivo colors.css existente es ~/.config/gtk-4.0/colors.css.
+- Se estableció Nautilus como aplicación predeterminada para inode/directory.
+
+Plank (dock):
+- Valores GSettings leídos: posición abajo, alineación centrada, tamaño de
+  icono 48, ocultación inteligente, tema activo 'Default', zoom desactivado.
+- Existe el tema personalizado
+  ~/.local/share/plank/themes/Big Sur Dark/dock.theme. Se editaron fondo y
+  bordes transparentes y ItemPadding=3.6, pero el tema activo sigue siendo
+  'Default'. Por tanto, NO se garantiza que los cambios de Big Sur Dark se
+  estén aplicando ahora.
+
+Ulauncher:
+- Versión 5.16.3; proceso estaba ejecutándose, pero la ventana estaba oculta.
+- Se mostró de nuevo con /usr/bin/ulauncher-toggle; se confirmó que la ventana
+  titulada 'Ulauncher - Application Launcher' apareció.
+- Atajo configurado: <Alt>q. Tema liquid-glass-dark; inicio de sesión
+  habilitado; indicador visible.
+- Problema pendiente confirmado en el registro: al lanzar aplicaciones,
+  Ulauncher informa TypeError: posix.setsid() takes no arguments (1 given).
+  El código instalado pasa os.setsid como child_setup a GLib.spawn_async;
+  no se modificó el paquete para corregirlo. El aviso de libayatana-appindicator
+  es deprecación y no fue tratado como causa del error.
+
+2. ARCHIVOS PERSONALIZADOS O MODIFICADOS
+----------------------------------------
+
+Desklet local:
+- /home/antoni/.local/share/cinnamon/desklets/macOSDashboard@local/desklet.js
+  Implementa los cuatro widgets, sus estilos y datos; WEATHER_URL de Open-Meteo;
+  WIDGET_TEXT_GAP=10; calendario ampliado y centrado; etiquetas independientes
+  para temperatura/condición y sensación/humedad, y para nombre/uso del disco.
+- /home/antoni/.local/share/cinnamon/desklets/macOSDashboard@local/metadata.json
+  UUID macOSDashboard@local, nombre Desktop Dashboard, prevent-decorations=true,
+  max-instances=4.
+- Configuración de instancias y posiciones: GSettings org.cinnamon,
+  clave enabled-desklets (ver valores actuales en sección 1).
+
+Applet de título:
+- /home/antoni/.local/share/cinnamon/applets/maximus-title@hanspr/applet.js
+  Se cambió _onTitleChange para usar «Escritorio - Inicio» en ausencia de
+  ventana enfocada y cuando el tipo de ventana corresponde al escritorio.
+- /home/antoni/.local/share/cinnamon/applets/maximus-title@hanspr/settings-schema.json
+  Esquema existente consultado; no se reportó cambio en este archivo.
+- Ubicación del applet: ~/.local/share/cinnamon/applets/maximus-title@hanspr/.
+
+Nautilus/GTK:
+- /home/antoni/.config/gtk-4.0/gtk.css
+- /home/antoni/.config/gtk-4.0/colors.css (importado; no se modificó durante
+  los últimos cambios documentados).
+- MIME predeterminado consultable con: xdg-mime query default inode/directory.
+
+Plank:
+- /home/antoni/.local/share/plank/themes/Big Sur Dark/dock.theme
+  ItemPadding=3.6 y valores RGBA transparentes para fondo y trazos. El tema no
+  está seleccionado en GSettings al momento de esta comprobación.
+
+Ulauncher:
+- /home/antoni/.config/ulauncher/settings.json (Alt+q, tema, inicio y opciones).
+- ~/.config/ulauncher/shortcuts.json y extensions.json existen; no se reportó
+  edición de estos archivos.
+- ~/.local/share/ulauncher/last.log contiene el diagnóstico del error de
+  lanzamiento.
+
+Muffin fuente:
+- /tmp/opencode/muffin-src/data/org.cinnamon.muffin.gschema.xml.in
+- /tmp/opencode/muffin-src/src/core/constraints.c
+- /tmp/opencode/muffin-src/src/core/window.c
+  Ver detalle histórico de la sección 3. El árbol de /tmp no es una copia de
+  seguridad permanente y puede desaparecer; conservarlo si se necesita
+  reconstruir el parche fuente.
+
+3. CAMBIOS HISTÓRICOS Y DISCREPANCIAS QUE NO DEBEN CONFUNDIRSE
+-------------------------------------------------------------
+
+- Se amplió el rango entero de gaps de Muffin para superar 64 px y se añadieron
+  ajustes independientes por borde. La lógica se trabajó en constraints.c
+  (maximización) y window.c (ventanas acopladas). En el esquema fuente, -1 es
+  herencia; para bottom se documentó herencia de base + 8 px.
+- El objetivo anterior fijó/probó bottom en 80 px, pero la lectura actual de
+  GSettings es window-gap-bottom=10 y window-gap=10. Estado actual prevalece
+  para describir el sistema; no se asegura que el cambio de 80 esté activo.
+- Se modificó Big Sur Dark buscando un dock transparente y menos separación,
+  pero Plank reporta activo el tema Default. Para activarlo deliberadamente,
+  primero comprobar si el tema existe/está completo y luego cambiar la clave
+  net.launchpad.plank.dock.settings theme; no se cambió ahora para evitar
+  alterar el escritorio fuera del pedido de documentación.
+- Se reajustaron varias veces las posiciones de widgets durante la sesión.
+  GSettings guardó en la comprobación final las cuatro posiciones listadas
+  arriba; las capturas de verificación están en /tmp/opencode y no son
+  configuración persistente.
+- Se usó rcin para recargar Cinnamon después de los cambios de desklet/applet.
+  No se usó cinnamon --replace.
+- Ulauncher se volvió a abrir usando ulauncher-toggle; el error de ejecución
+  de aplicaciones permanece sin corregir.
+
+4. COMANDOS ÚTILES PARA CONSULTAR / RECARGAR
+-------------------------------------------
+
+Consultar valores actuales:
+  gsettings get org.cinnamon theme-name
+  gsettings get org.cinnamon enabled-applets
+  gsettings get org.cinnamon enabled-desklets
+  gsettings get org.cinnamon.muffin window-gap
+  gsettings get org.cinnamon.muffin window-gap-top
+  gsettings get org.cinnamon.muffin window-gap-right
+  gsettings get org.cinnamon.muffin window-gap-bottom
+  gsettings get org.cinnamon.muffin window-gap-left
+  gsettings get org.gnome.desktop.interface gtk-theme
+  gsettings get org.gnome.desktop.interface icon-theme
+  xdg-mime query default inode/directory
+  gsettings list-recursively net.launchpad.plank.dock.settings
+
+Recargar Cinnamon tras editar el applet o desklet:
+  rcin
+
+Mostrar/ocultar Ulauncher:
+  ulauncher-toggle
+
+Comprobar el error de Ulauncher:
+  tail -n 50 ~/.local/share/ulauncher/last.log
+
+NOTA FINAL
+----------
+Este archivo es un inventario de los cambios de personalización conocidos y de
+los valores leídos en esta sesión, no una imagen completa del sistema operativo.
+No incluye paquetes instalados, configuración no relacionada de aplicaciones,
+ni garantiza reconstruir modificaciones de fuentes si el directorio temporal
+/tmp/opencode/muffin-src ya no existe. Los estados discrepantes están señalados
+explícitamente para que no se presenten como configuración activa.
