@@ -62,6 +62,10 @@ lectura, sin carpeta compartida. En la VM:
   activo y `Alt+q` abrió `Ulauncher - Application Launcher`. El perfil copió
   `Liquid Glass Dark`, `<Alt>q` y `start-at-login=true` a sus preferencias.
   No se probó un inicio de sesión posterior.
+- Tras hacer transparentes `FillStartColor`, `FillEndColor` y
+  `OuterStrokeColor` (alfa 0), se repitió la instalación en una única VM de
+  4 GiB. `plank --preferences` siguió mostrando `Big Sur Dark` y el dock quedó
+  visualmente sin la placa negra, integrado con el fondo.
 - El parche aplica limpiamente al commit upstream Muffin 6.8.6
   (`aae4394eb25407f7de1c9b7dff77b3969c01ada9`), y su XML pasa parseo. Una
   compilación X11 terminó en `/tmp` en el anfitrión; no se instaló ni ejecutó.
