@@ -195,8 +195,32 @@ if command -v plank >/dev/null 2>&1; then
       pgrep -x plank >/dev/null 2>&1 || break
       sleep 0.2
     done
+    if pgrep -x plank >/dev/null 2>&1; then
+      log "Plank no cerró normalmente; finalizando el proceso anterior."
+      pkill -KILL -x plank || true
+      for _ in {1..10}; do
+        pgrep -x plank >/dev/null 2>&1 || break
+        sleep 0.2
+      done
+    fi
   else
     log "Iniciando Plank."
+  fi
+
+  # Set the theme after stopping the old process: it can otherwise save its
+  # cached 'Default' value on exit and overwrite the profile's selection.
+  plank_schema="net.launchpad.plank.dock.settings"
+  plank_path="/net/launchpad/plank/dock1/settings/"
+  if gsettings list-relocatable-schemas | grep -Fxq "$plank_schema"; then
+    plank_schema_path="$plank_schema:$plank_path"
+    gsettings set "$plank_schema_path" theme "'Big Sur Dark'"
+    selected_theme="$(gsettings get "$plank_schema_path" theme)"
+    if [[ "$selected_theme" != "'Big Sur Dark'" ]]; then
+      die "Plank no confirmó el tema solicitado (valor leído: $selected_theme)."
+    fi
+    log "Tema de Plank confirmado: $selected_theme."
+  else
+    log "AVISO: no se encontró el esquema de preferencias de Plank."
   fi
 
   if ! pgrep -x plank >/dev/null 2>&1; then
