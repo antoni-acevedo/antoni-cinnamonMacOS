@@ -81,8 +81,8 @@ lectura, sin carpeta compartida. En la VM:
   estos overrides aún requieren confirmación visual en el escritorio destino.
 - El instalador invoca `rcin` al final cuando está disponible y reinicia Plank,
   aun si detecta un proceso previo; se debe validar este refresco en Cinnamon.
-- La preferencia de tema de Plank vuelve a `Default`, que coincide con el tema
-  activo medido en el anfitrión; comprobarlo visualmente en el destino.
+- La preferencia del tema de Plank usa su esquema reubicable y selecciona `Big Sur
+  Dark`; comprobarlo visualmente en el destino.
 
 Alcance de la validación: smoke test satisfactorio en Mint 22.3 live. No prueba
 instalaciones persistentes, todas las variantes de distro, login nuevo ni

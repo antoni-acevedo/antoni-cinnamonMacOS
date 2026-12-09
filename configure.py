@@ -13,18 +13,22 @@ def run(*args, check=True):
 
 
 def schema_exists(schema):
-    result = run("gsettings", "list-schemas")
-    return schema in result.stdout.splitlines()
+    regular = run("gsettings", "list-schemas")
+    if schema in regular.stdout.splitlines():
+        return True
+    relocatable = run("gsettings", "list-relocatable-schemas")
+    return schema in relocatable.stdout.splitlines()
 
 
-def key_exists(schema, key):
+def key_exists(schema, key, path=None):
     if not schema_exists(schema):
         return False
-    return key in run("gsettings", "list-keys", schema).stdout.splitlines()
+    schema_arg = schema + (":" + path if path else "")
+    return key in run("gsettings", "list-keys", schema_arg).stdout.splitlines()
 
 
 def set_value(schema, key, value, path=None):
-    if not key_exists(schema, key):
+    if not key_exists(schema, key, path):
         print(f"Aviso: no existe {schema}.{key}; se omite.")
         return
     schema_arg = schema + (":" + path if path else "")
@@ -248,7 +252,7 @@ def apply():
         plank_path = "/net/launchpad/plank/dock1/settings/"
         for key, value in (("position", "'bottom'"), ("icon-size", "48"),
                            ("alignment", "'center'"), ("items-alignment", "'center'"),
-                            ("hide-mode", "'intelligent'"), ("theme", "'Default'"),
+                            ("hide-mode", "'intelligent'"), ("theme", "'Big Sur Dark'"),
                            ("zoom-enabled", "false"), ("show-dock-item", "false"),
                            ("auto-pinning", "true"), ("current-workspace-only", "false"),
                            ("pinned-only", "false"), ("pressure-reveal", "false"),
