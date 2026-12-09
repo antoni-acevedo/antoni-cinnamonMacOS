@@ -216,10 +216,9 @@ def apply():
     install_spice_setting("menu@cinnamon.org", "0.json", "0.json")
     extensions_schema, extensions_key = "org.cinnamon", "enabled-extensions"
     if key_exists(extensions_schema, extensions_key):
-        extensions = strv(extensions_schema, extensions_key)
-        if "RoundedCorners@klangman" not in extensions:
-            extensions.append("RoundedCorners@klangman")
-            set_strv(extensions_schema, extensions_key, extensions)
+        # Match the host profile so target-only extensions cannot restyle the
+        # panel or desklets after the theme settings have been applied.
+        set_strv(extensions_schema, extensions_key, ["RoundedCorners@klangman"])
     add_dashboard_desklets()
 
     muffin = "org.cinnamon.muffin"
@@ -249,7 +248,7 @@ def apply():
         plank_path = "/net/launchpad/plank/dock1/settings/"
         for key, value in (("position", "'bottom'"), ("icon-size", "48"),
                            ("alignment", "'center'"), ("items-alignment", "'center'"),
-                           ("hide-mode", "'intelligent'"), ("theme", "'Default'"),
+                           ("hide-mode", "'intelligent'"), ("theme", "'Big Sur Dark'"),
                            ("zoom-enabled", "false"), ("show-dock-item", "false"),
                            ("auto-pinning", "true"), ("current-workspace-only", "false"),
                            ("pinned-only", "false"), ("pressure-reveal", "false"),

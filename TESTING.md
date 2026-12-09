@@ -75,6 +75,10 @@ lectura, sin carpeta compartida. En la VM:
   como usuario de prueba fue rechazado por la política de consola del live ISO.
   Por tanto, compilación e instalación quedaron verificadas, pero no se afirma
   todavía que el espaciado se vea correctamente en ventanas reales.
+- Tras el reporte visual del usuario, se cambió Plank a `Big Sur Dark`, se
+  añadieron reglas finales transparentes para panel/desklets y se limita la
+  lista de extensiones a la del anfitrión. Las aserciones de configuración pasan;
+  estos overrides aún requieren confirmación visual en el escritorio destino.
 
 Alcance de la validación: smoke test satisfactorio en Mint 22.3 live. No prueba
 instalaciones persistentes, todas las variantes de distro, login nuevo ni

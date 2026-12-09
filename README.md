@@ -49,11 +49,12 @@ backups.
   advierte antes de reemplazar los paquetes del escritorio.
 - No instala Ulauncher ni corrige su error de lanzamiento; solo instala el tema
   Liquid Glass Dark y preferencias si ya se usa Ulauncher.
-- El perfil pone Plank en autoinicio y deja seleccionado el tema de dock `Default`,
-  que era el tema activo al medir el escritorio; `Big Sur Dark` se instala pero
-  queda disponible sin activarse.
-- Instala y habilita `RoundedCorners@klangman` con radio 17 px y sus preferencias
-  del menú/app title; conserva las demás extensiones del usuario.
+- El perfil pone Plank en autoinicio y activa `Big Sur Dark`, con fondo y bordes
+  transparentes.
+- Instala y habilita únicamente `RoundedCorners@klangman` con radio 17 px y sus
+  preferencias del menú/app title; reemplaza extensiones del destino para evitar
+  que alteren el aspecto del panel y los widgets. La configuración previa se
+  guarda en el respaldo dconf.
 - Configura el menú con el icono Apple incluido en el payload, el panel a 30 px,
   y conserva los tamaños de iconos y opciones de reloj que se midieron.
 - Conserva Adwaita-dark como tema GTK e instala WhiteSur-dark como tema de
