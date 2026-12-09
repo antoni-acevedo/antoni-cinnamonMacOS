@@ -184,11 +184,34 @@ else
   log "AVISO: no se encontró rcin; se omite la recarga de Cinnamon."
 fi
 
-# Autostart only takes effect on the next login. Ensure the dock is available
-# immediately after the Cinnamon refresh, without launching a second instance.
-if command -v plank >/dev/null 2>&1 && ! pgrep -x plank >/dev/null 2>&1; then
-  log "Iniciando Plank."
-  nohup plank >/dev/null 2>&1 &
+# Cinnamon refresh may leave an existing Plank process alive but its dock
+# invisible/unresponsive. Restart it explicitly instead of treating pgrep as
+# proof that the dock is visible.
+if command -v plank >/dev/null 2>&1; then
+  if pgrep -x plank >/dev/null 2>&1; then
+    log "Reiniciando el proceso existente de Plank."
+    pkill -x plank || true
+    for _ in {1..20}; do
+      pgrep -x plank >/dev/null 2>&1 || break
+      sleep 0.2
+    done
+  else
+    log "Iniciando Plank."
+  fi
+
+  if ! pgrep -x plank >/dev/null 2>&1; then
+    mkdir -p "$STATE"
+    nohup plank >>"$STATE/plank.log" 2>&1 &
+    sleep 2
+  fi
+
+  if pgrep -x plank >/dev/null 2>&1; then
+    log "Plank está ejecutándose."
+  else
+    log "AVISO: Plank no arrancó; revisa $STATE/plank.log."
+  fi
+else
+  log "AVISO: no se encontró el ejecutable plank."
 fi
 
 log "Instalación/actualización aplicada."
