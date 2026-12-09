@@ -27,11 +27,12 @@ anterior en `~/.local/state/cinnamon-macos/backups/first-install`.
 En el checkout usado para instalar:
 
 ```bash
-./install.sh update
+./update.sh
 ```
 
-`update` hace `git pull --ff-only` si el checkout tiene un remoto configurado y
-luego vuelve a aplicar el payload y la revisión fijada de WhiteSur Icons. Si no
+`update.sh` hace `git pull --ff-only` si el checkout tiene un remoto configurado y
+luego vuelve a aplicar el payload y la revisión fijada de WhiteSur Icons. También
+se puede invocar el mismo flujo con `./install.sh update`. Si no
 hay remoto (como en esta copia inicial), solo puede aplicar los archivos locales;
 no hay servidor de actualizaciones hasta publicar el repositorio y configurar
 su URL. El procedimiento es idempotente: fija el panel a la composición del
