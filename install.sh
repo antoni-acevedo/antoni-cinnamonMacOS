@@ -103,6 +103,45 @@ backup_once "$HOME/.config/ulauncher/settings.json" "ulauncher/settings.json"
 mkdir -p "$HOME/.config/ulauncher"
 cp -a "$PAYLOAD/ulauncher/settings.json" "$HOME/.config/ulauncher/settings.json"
 
+install_ulauncher() {
+  local manager="$1"
+  if command -v ulauncher >/dev/null 2>&1; then
+    return
+  fi
+
+  case "$manager" in
+    apt)
+      . /etc/os-release
+      if [[ "${ID:-}" == ubuntu || "${ID:-}" == linuxmint ]]; then
+        sudo apt-get install -y software-properties-common
+        sudo add-apt-repository -y ppa:agornostal/ulauncher
+        sudo apt-get update || log "Aviso: se continúa con los índices disponibles pese a un repositorio APT sin Release."
+        sudo apt-get install -y ulauncher
+      elif apt-cache show ulauncher >/dev/null 2>&1; then
+        sudo apt-get install -y ulauncher
+      else
+        die "Ulauncher no está disponible en los repositorios Debian configurados; instala un paquete oficial y vuelve a ejecutar."
+      fi
+      ;;
+    pacman)
+      if pacman -Si ulauncher >/dev/null 2>&1; then
+        sudo pacman -S --needed ulauncher
+      elif command -v paru >/dev/null 2>&1; then
+        paru -S --needed ulauncher
+      elif command -v yay >/dev/null 2>&1; then
+        yay -S --needed ulauncher
+      else
+        die "Ulauncher está en AUR para Arch/CachyOS; instala paru o yay y vuelve a ejecutar."
+      fi
+      ;;
+    dnf)
+      sudo dnf install -y ulauncher
+      ;;
+  esac
+
+  command -v ulauncher >/dev/null 2>&1 || die "Ulauncher no quedó instalado."
+}
+
 install_dependencies() {
   local manager=""
   if command -v apt-get >/dev/null; then manager=apt
@@ -113,15 +152,23 @@ install_dependencies() {
     apt)
       sudo apt-get update || log "Aviso: algunos repositorios APT no actualizaron; se intentará instalar con los índices disponibles."
       sudo apt-get install -y git curl plank nautilus xdg-utils
+      install_ulauncher apt
       ;;
-    pacman) sudo pacman -S --needed --noconfirm git curl plank nautilus xdg-utils ;;
-    dnf) sudo dnf install -y git curl plank nautilus xdg-utils ;;
+    pacman)
+      sudo pacman -S --needed git curl plank nautilus xdg-utils
+      install_ulauncher pacman
+      ;;
+    dnf)
+      sudo dnf install -y git curl plank nautilus xdg-utils
+      install_ulauncher dnf
+      ;;
   esac
 }
 
 if ! command -v git >/dev/null || ! command -v curl >/dev/null || ! command -v plank >/dev/null || \
-   ! command -v nautilus >/dev/null || ! command -v xdg-mime >/dev/null; then
-  log "Instalando dependencias (se solicitará autorización administrativa)."
+   ! command -v nautilus >/dev/null || ! command -v xdg-mime >/dev/null || \
+   ! command -v ulauncher >/dev/null; then
+  log "Instalando dependencias, incluido Ulauncher (se solicitará autorización administrativa)."
   install_dependencies
 fi
 
@@ -175,6 +222,28 @@ if command -v xdg-mime >/dev/null; then
   xdg-mime default org.gnome.Nautilus.desktop inode/directory
 fi
 
+# Edge gaps require the version-pinned Muffin patch. Install it only on the
+# exact supported Arch/CachyOS pair; never replace an unknown window manager.
+muffin_keys="$(gsettings list-keys org.cinnamon.muffin 2>/dev/null || true)"
+gaps_ready=1
+for key in window-gap window-gap-top window-gap-right window-gap-bottom window-gap-left; do
+  grep -Fxq "$key" <<<"$muffin_keys" || gaps_ready=0
+done
+if (( gaps_ready )); then
+  log "Los gaps de Muffin están disponibles y quedaron configurados."
+elif command -v pacman >/dev/null 2>&1; then
+  cinnamon_version="$(pacman -Q cinnamon 2>/dev/null | awk '{print $2}' | cut -d- -f1 || true)"
+  muffin_version="$(pacman -Q muffin 2>/dev/null | awk '{print $2}' | cut -d- -f1 || true)"
+  if [[ "$cinnamon_version" == 6.8.4 && "$muffin_version" == 6.8.6 ]]; then
+    log "Instalando el parche de gaps compatible para Muffin 6.8.6."
+    "$ROOT/muffin/install.sh"
+  else
+    log "AVISO: los gaps requieren Cinnamon 6.8.4/Muffin 6.8.6; no se reemplazará una versión no compatible."
+  fi
+else
+  log "AVISO: esta versión de Muffin no incluye gaps por borde; la VM/distribución no coincide con la pareja soportada."
+fi
+
 python3 "$ROOT/configure.py" apply
 
 if command -v rcin >/dev/null 2>&1; then
@@ -210,7 +279,7 @@ if command -v plank >/dev/null 2>&1; then
   # Set the theme after stopping the old process: it can otherwise save its
   # cached 'Default' value on exit and overwrite the profile's selection.
   plank_schema="net.launchpad.plank.dock.settings"
-  plank_path="/net/launchpad/plank/dock1/settings/"
+  plank_path="/net/launchpad/plank/docks/dock1/"
   if gsettings list-relocatable-schemas | grep -Fxq "$plank_schema"; then
     plank_schema_path="$plank_schema:$plank_path"
     gsettings set "$plank_schema_path" theme "'Big Sur Dark'"
@@ -230,12 +299,41 @@ if command -v plank >/dev/null 2>&1; then
   fi
 
   if pgrep -x plank >/dev/null 2>&1; then
+    # The Plank process may initialize its in-memory theme to Default while
+    # starting. Flip the live setting after startup so it reloads the theme.
+    if [[ -n "${plank_schema_path:-}" ]]; then
+      gsettings set "$plank_schema_path" theme "'Default'"
+      gsettings set "$plank_schema_path" theme "'Big Sur Dark'"
+      selected_theme="$(gsettings get "$plank_schema_path" theme)"
+      [[ "$selected_theme" == "'Big Sur Dark'" ]] || \
+        die "Plank no retuvo el tema tras iniciarse (valor leído: $selected_theme)."
+    fi
     log "Plank está ejecutándose."
   else
     log "AVISO: Plank no arrancó; revisa $STATE/plank.log."
   fi
 else
   log "AVISO: no se encontró el ejecutable plank."
+fi
+
+# Reload Ulauncher after replacing its settings so the theme and Alt+q hotkey
+# are active in this session, not only after the next login.
+if command -v ulauncher >/dev/null 2>&1; then
+  if pgrep -x ulauncher >/dev/null 2>&1; then
+    pkill -x ulauncher || true
+    for _ in {1..20}; do
+      pgrep -x ulauncher >/dev/null 2>&1 || break
+      sleep 0.2
+    done
+  fi
+  mkdir -p "$STATE"
+  nohup env GDK_BACKEND=x11 ulauncher --hide-window >>"$STATE/ulauncher.log" 2>&1 &
+  sleep 3
+  if pgrep -x ulauncher >/dev/null 2>&1; then
+    log "Ulauncher está activo con tema Liquid Glass Dark y atajo Alt+q."
+  else
+    log "AVISO: Ulauncher no quedó activo; revisa $STATE/ulauncher.log."
+  fi
 fi
 
 log "Instalación/actualización aplicada."

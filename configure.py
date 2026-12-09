@@ -249,7 +249,7 @@ def apply():
 
     plank = "net.launchpad.plank.dock.settings"
     if schema_exists(plank):
-        plank_path = "/net/launchpad/plank/dock1/settings/"
+        plank_path = "/net/launchpad/plank/docks/dock1/"
         for key, value in (("position", "'bottom'"), ("icon-size", "48"),
                            ("alignment", "'center'"), ("items-alignment", "'center'"),
                             ("hide-mode", "'intelligent'"), ("theme", "'Big Sur Dark'"),

@@ -9,7 +9,7 @@ guardar el ISO/disco bajo `/tmp/opencode/cinnamon-macos-vm/`.
 
 ## Entorno objetivo
 
-- Linux Mint Cinnamon 22.3 x86_64 (ISO oficial), 4 vCPU, 6 GiB RAM y
+- Linux Mint Cinnamon 22.3 x86_64 (ISO oficial), 4 vCPU, 4 GiB RAM y
   aceleración KVM. El smoke test usa live ISO con `-snapshot`, sin disco
   persistente; cerrar QEMU descarta todos los cambios.
 - Inicio: `vm/start-live.sh`; verificar SHA-256 del ISO oficial antes de arrancar.
@@ -22,7 +22,8 @@ guardar el ISO/disco bajo `/tmp/opencode/cinnamon-macos-vm/`.
 1. `./install.sh --dry-run`: valida payload y no modifica preferencias.
 2. `./install.sh install`: instala dependencias y personalización; verificar
    tema MacMenu, GTK Adwaita-dark, iconos WhiteSur-dark, panel superior de 30 px
-   con título, cuatro desklets, wallpaper, Nautilus, CSS y dock Plank.
+   con título, cuatro desklets, wallpaper, Nautilus, CSS, tema Big Sur Dark de
+   Plank, extensión Rounded Corners y Ulauncher con Liquid Glass Dark/Alt+q.
 3. Ejecutar `./install.sh update` dos veces: verificar la composición exacta del
    panel del anfitrión, sin duplicar desklets ni cambiar sus posiciones guardadas.
 4. Confirmar gaps: valores compatibles son establecidos; claves ausentes se
@@ -30,6 +31,8 @@ guardar el ISO/disco bajo `/tmp/opencode/cinnamon-macos-vm/`.
 5. Verificar copias originales en `~/.local/state/cinnamon-macos/backups/`.
 6. Recargar Cinnamon solo dentro de la VM; verificar la apariencia efectiva.
 7. Restaurar snapshot limpio y repetir si hay cambios en el instalador.
+8. En Mint 22.3, verificar que avisa sobre gaps no soportados sin reemplazar
+   Muffin; en Arch/CachyOS compatible, confirmar el flujo del instalador Muffin.
 
 ## Estado
 
@@ -51,6 +54,14 @@ lectura, sin carpeta compartida. En la VM:
 - Mint 22.3 no contiene las claves `org.cinnamon.muffin.window-gap*`; se
   omitieron con aviso. No se validó el comportamiento visual de gaps ni la
   activación del dock tras un inicio de sesión nuevo.
+- Repetición focalizada en una sola VM de 4 GiB: `install.sh install` terminó
+  con código cero; el instalador avisó que no sustituiría Muffin incompatible,
+  y confirmó el tema de Plank como `Big Sur Dark`. Se abrió `plank --preferences`
+  y el selector mostró realmente `Big Sur Dark` (no solo el valor de GSettings).
+- En esa repetición quedó habilitada `RoundedCorners@klangman`; Ulauncher quedó
+  activo y `Alt+q` abrió `Ulauncher - Application Launcher`. El perfil copió
+  `Liquid Glass Dark`, `<Alt>q` y `start-at-login=true` a sus preferencias.
+  No se probó un inicio de sesión posterior.
 - El parche aplica limpiamente al commit upstream Muffin 6.8.6
   (`aae4394eb25407f7de1c9b7dff77b3969c01ada9`), y su XML pasa parseo. Una
   compilación X11 terminó en `/tmp` en el anfitrión; no se instaló ni ejecutó.
@@ -81,8 +92,9 @@ lectura, sin carpeta compartida. En la VM:
   estos overrides aún requieren confirmación visual en el escritorio destino.
 - El instalador invoca `rcin` al final cuando está disponible y reinicia Plank,
   aun si detecta un proceso previo; se debe validar este refresco en Cinnamon.
-- La preferencia del tema de Plank usa su esquema reubicable y selecciona `Big Sur
-  Dark`; comprobarlo visualmente en el destino.
+- La preferencia del tema de Plank usa el esquema reubicable en
+  `/net/launchpad/plank/docks/dock1/`; la última prueba confirmó el selector
+  visual de `Big Sur Dark`.
 
 Alcance de la validación: smoke test satisfactorio en Mint 22.3 live. No prueba
 instalaciones persistentes, todas las variantes de distro, login nuevo ni

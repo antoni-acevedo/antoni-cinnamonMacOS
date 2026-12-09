@@ -45,13 +45,14 @@ backups.
 
 ## Alcance y seguridad
 
-- El instalador general no compila ni reemplaza Cinnamon/Muffin. Si una
-  distribución no tiene las claves de gaps, `configure.py` las omite. El parche
-  opcional y el instalador separado para Muffin 6.8.6 están en [`muffin/`](muffin/);
-  este último alinea Cinnamon 6.8.4/Muffin 6.8.6 si el repositorio lo ofrece y
-  advierte antes de reemplazar los paquetes del escritorio.
-- No instala Ulauncher ni corrige su error de lanzamiento; solo instala el tema
-  Liquid Glass Dark y preferencias si ya se usa Ulauncher.
+- Los gaps se configuran cuando Muffin tiene las claves por borde. Si faltan,
+  el instalador general invoca el instalador reversible de [`muffin/`](muffin/)
+  solo en Arch/CachyOS con Cinnamon 6.8.4 y Muffin 6.8.6; exige confirmación
+  antes de compilar/reemplazar el compositor. En otras versiones avisa y no
+  sustituye Muffin.
+- Instala Ulauncher (PPA oficial en Ubuntu/Mint, repositorio o AUR en Arch/CachyOS,
+  repositorio en Fedora), aplica Liquid Glass Dark, activa el inicio de sesión
+  y configura el atajo `Alt+q`.
 - El perfil pone Plank en autoinicio y selecciona `Big Sur Dark` para el dock.
 - Instala y habilita únicamente `RoundedCorners@klangman` con radio 17 px y sus
   preferencias del menú/app title; reemplaza extensiones del destino para evitar
@@ -64,7 +65,8 @@ backups.
 - Instala Bibata Modern Classic como tema de cursor GTK; Cinnamon conserva el
   cursor Adwaita que ya estaba seleccionado.
 - Selecciona Nautilus para `inode/directory`, instala Plank y lo habilita al
-  iniciar sesión. Ulauncher se configura/auto-inicia solo si ya está instalado.
+  iniciar sesión. Ulauncher también se instala y se inicia oculto para registrar
+  su tema y atajo en la sesión actual.
 - No toca ni instala el escritorio anfitrión durante el desarrollo. Las
   pruebas de instalación deben ejecutarse en la VM Cinnamon descrita en
   `TESTING.md`.
