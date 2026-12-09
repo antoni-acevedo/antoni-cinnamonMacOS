@@ -7,7 +7,7 @@ TopRoundness=15
 #The roundness of the bottom corners.
 BottomRoundness=15
 #The thickness (in pixels) of lines drawn.
-LineWidth=1
+LineWidth=0
 #The color (RGBA) of the outer stroke.
 OuterStrokeColor=0;;0;;0;;0
 #The starting color (RGBA) of the fill gradient.
