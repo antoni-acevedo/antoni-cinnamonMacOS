@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply Cinnamon settings while preserving unrelated applets."""
+"""Apply the recorded Cinnamon host profile."""
 import re
 import shutil
 import subprocess
@@ -77,27 +77,33 @@ def install_spice_setting(uuid, source_name, dest_name):
     marker.write_text("managed\n")
 
 
-def add_title_applet():
+def set_host_panel():
     schema, key = "org.cinnamon", "enabled-applets"
     if not key_exists(schema, key):
         return
-    entries = strv(schema, key)
-    existing = next((e for e in entries if "maximus-title@hanspr" in e), None)
-    entries = [e for e in entries if "maximus-title@hanspr" not in e]
-    if existing:
-        entries.append(existing)
-        set_strv(schema, key, entries)
-        match = re.search(r":(\d+)$", existing)
-        return int(match.group(1)) if match else 15
-    used = set()
-    for entry in entries:
-        match = re.search(r":(\d+)$", entry)
-        if match:
-            used.add(int(match.group(1)))
-    instance = next(n for n in range(1, 10000) if n not in used)
-    entries.append(f"panel1:left:1:maximus-title@hanspr:{instance}")
+    # Match the measured host panel exactly, removing target defaults such as
+    # window-list and panel launchers. The installer's dconf backup is rollback.
+    entries = [
+        "panel1:left:0:menu@cinnamon.org:0",
+        "panel1:right:0:systray@cinnamon.org:3",
+        "panel1:right:1:xapp-status@cinnamon.org:4",
+        "panel1:right:2:notifications@cinnamon.org:5",
+        "panel1:right:3:printers@cinnamon.org:6",
+        "panel1:right:4:removable-drives@cinnamon.org:7",
+        "panel1:right:5:keyboard@cinnamon.org:8",
+        "panel1:right:6:favorites@cinnamon.org:9",
+        "panel1:right:7:network@cinnamon.org:10",
+        "panel1:right:8:sound@cinnamon.org:11",
+        "panel1:right:9:power@cinnamon.org:12",
+        "panel1:right:11:calendar@cinnamon.org:13",
+        "panel1:left:1:maximus-title@hanspr:15",
+    ]
     set_strv(schema, key, entries)
-    return instance
+    if key_exists(schema, "panel-launchers"):
+        set_strv(schema, "panel-launchers", ["DEPRECATED"])
+    if key_exists("org.x.apps.favorites", "list"):
+        set_strv("org.x.apps.favorites", "list", [])
+    return 15
 
 
 def add_dashboard_desklets():
@@ -135,6 +141,36 @@ def add_dashboard_desklets():
         set_value(schema, "next-desklet-id", str(max(current, max(occupied, default=0) + 1)))
 
 
+def set_nemo_desktop_arrangement():
+    """Match the host's manual desktop icon layout without touching positions."""
+    path = Path.home() / ".config/nemo/desktop-metadata"
+    lines = path.read_text().splitlines() if path.exists() else []
+    section = "[desktop-monitor-0]"
+    try:
+        start = lines.index(section)
+    except ValueError:
+        lines.extend([section])
+        start = len(lines) - 1
+
+    end = next((i for i in range(start + 1, len(lines))
+                if lines[i].startswith("[")), len(lines))
+    desired = {
+        "nemo-icon-view-keep-aligned": "true",
+        "nemo-icon-view-auto-layout": "false",
+    }
+    for key, value in desired.items():
+        prefix = key + "="
+        existing = next((i for i in range(start + 1, end)
+                         if lines[i].startswith(prefix)), None)
+        if existing is None:
+            lines.insert(end, prefix + value)
+            end += 1
+        else:
+            lines[existing] = prefix + value
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n")
+
+
 def apply():
     set_value("org.cinnamon.theme", "name", "'MacMenu'")
     set_value("org.cinnamon.desktop.interface", "gtk-theme", "'Adwaita-dark'")
@@ -156,8 +192,24 @@ def apply():
     set_value("org.cinnamon.desktop.interface", "clock-show-date", "false")
     set_value("org.cinnamon.desktop.interface", "clock-show-seconds", "false")
     set_value("org.cinnamon.desktop.interface", "clock-use-24h", "true")
+    set_value("org.cinnamon", "desktop-layout", "''")
 
-    title_instance = add_title_applet()
+    nemo_desktop = "org.nemo.desktop"
+    for key, value in (("desktop-layout", "'true::false'"),
+                       ("show-desktop-icons", "true"),
+                       ("show-orphaned-desktop-icons", "true"),
+                       ("use-desktop-grid", "true"),
+                       ("horizontal-grid-adjust", "1.0"),
+                       ("vertical-grid-adjust", "1.0"),
+                       ("home-icon-visible", "false"),
+                       ("computer-icon-visible", "false"),
+                       ("trash-icon-visible", "false"),
+                       ("network-icon-visible", "false"),
+                       ("volumes-visible", "false")):
+        set_value(nemo_desktop, key, value)
+    set_nemo_desktop_arrangement()
+
+    title_instance = set_host_panel()
     install_spice_setting("maximus-title@hanspr", "15.json", f"{title_instance}.json")
     install_spice_setting("RoundedCorners@klangman", "RoundedCorners@klangman.json",
                           "RoundedCorners@klangman.json")
@@ -207,7 +259,7 @@ def apply():
                            ("lock-items", "false")):
             set_value(plank, key, value, plank_path)
 
-    print("Preferencias Cinnamon aplicadas; los applets no relacionados se conservaron.")
+    print("Perfil Cinnamon del anfitrión aplicado.")
 
 
 if __name__ == "__main__":

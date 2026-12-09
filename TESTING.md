@@ -23,8 +23,8 @@ guardar el ISO/disco bajo `/tmp/opencode/cinnamon-macos-vm/`.
 2. `./install.sh install`: instala dependencias y personalización; verificar
    tema MacMenu, GTK Adwaita-dark, iconos WhiteSur-dark, panel superior de 30 px
    con título, cuatro desklets, wallpaper, Nautilus, CSS y dock Plank.
-3. Ejecutar `./install.sh update` dos veces: sin duplicar applets/desklets ni
-   degradar preferencias ajenas del panel.
+3. Ejecutar `./install.sh update` dos veces: verificar la composición exacta del
+   panel del anfitrión, sin duplicar desklets ni cambiar sus posiciones guardadas.
 4. Confirmar gaps: valores compatibles son establecidos; claves ausentes se
    omiten con aviso, no deben abortar la configuración.
 5. Verificar copias originales en `~/.local/state/cinnamon-macos/backups/`.

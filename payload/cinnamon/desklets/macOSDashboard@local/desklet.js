@@ -102,6 +102,9 @@ class MacWidgets extends Desklet.Desklet {
         }
 
         this.setContent(root);
+        // Older Cinnamon releases may ignore metadata's prevent-decorations
+        // flag. The plain desklet class avoids the theme's opaque border style.
+        this.content.style_class = 'desklet';
         this.content.set_style('background-color: transparent; border: none; padding: 0;');
     }
 

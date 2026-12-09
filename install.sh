@@ -58,6 +58,7 @@ if command -v dconf >/dev/null; then
     'org-cinnamon-theme:/org/cinnamon/theme/' \
     'org-cinnamon-interface:/org/cinnamon/desktop/interface/' \
     'org-gnome-interface:/org/gnome/desktop/interface/' \
+    'xapp-favorites:/org/x/apps/favorites/' \
     'plank:/net/launchpad/plank/'; do
     name="${entry%%:*}"
     path="${entry#*:}"
@@ -73,6 +74,8 @@ backup_once() {
   cp -a "$src" "$dst"
   log "Copia de seguridad: $src -> $dst"
 }
+
+backup_once "$HOME/.config/nemo/desktop-metadata" "nemo/desktop-metadata"
 
 copy_tree() {
   local src="$1" dst="$2" rel="$3"

@@ -3,7 +3,8 @@
 Instalador de usuario para reproducir la personalización Cinnamon documentada
 en `Configuracion_Cinnamon_actual.txt`. Está pensado para Cinnamon sobre Linux
 Mint/Ubuntu/Debian, Arch/CachyOS o Fedora. No cambia paquetes del sistema salvo
-las dependencias declaradas, y preserva otros applets del panel.
+las dependencias declaradas. El panel se fija deliberadamente a la composición
+medida en este anfitrión; se quitan los applets que no pertenezcan a esa lista.
 
 ## Instalar
 
@@ -33,9 +34,10 @@ En el checkout usado para instalar:
 luego vuelve a aplicar el payload y la revisión fijada de WhiteSur Icons. Si no
 hay remoto (como en esta copia inicial), solo puede aplicar los archivos locales;
 no hay servidor de actualizaciones hasta publicar el repositorio y configurar
-su URL. El procedimiento es idempotente: preserva applets/desklets ajenos y
-mantiene posiciones ya personalizadas en actualizaciones; la copia original
-inicial se conserva en el directorio de backups.
+su URL. El procedimiento es idempotente: fija el panel a la composición del
+anfitrión y mantiene posiciones ya personalizadas de los desklets en
+actualizaciones; la copia original inicial se conserva en el directorio de
+backups.
 
 ## Alcance y seguridad
 
