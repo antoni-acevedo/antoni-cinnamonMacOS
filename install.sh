@@ -131,7 +131,17 @@ install_ulauncher() {
       elif command -v yay >/dev/null 2>&1; then
         yay -S --needed ulauncher
       else
-        die "Ulauncher está en AUR para Arch/CachyOS; instala paru o yay y vuelve a ejecutar."
+        command -v makepkg >/dev/null 2>&1 || \
+          die "No se encontró makepkg para compilar Ulauncher desde AUR."
+        [[ "$EUID" -ne 0 ]] || die "No ejecutes makepkg como root; vuelve a iniciar el instalador como usuario normal."
+        log "Instalando herramientas de compilación y Ulauncher desde AUR con makepkg."
+        sudo pacman -S --needed base-devel
+        local build_dir
+        build_dir="$(mktemp -d)"
+        trap 'rm -rf -- "$build_dir"' RETURN
+        git clone https://aur.archlinux.org/ulauncher.git "$build_dir/ulauncher"
+        (cd "$build_dir/ulauncher" && makepkg -si --needed)
+        trap - RETURN
       fi
       ;;
     dnf)
