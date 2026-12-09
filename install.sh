@@ -177,5 +177,19 @@ fi
 
 python3 "$ROOT/configure.py" apply
 
-log "Instalación/actualización aplicada. Cierra y vuelve a abrir sesión si algún tema no aparece inmediatamente."
+if command -v rcin >/dev/null 2>&1; then
+  log "Recargando Cinnamon con rcin para aplicar los cambios."
+  rcin || log "AVISO: rcin terminó con error; Cinnamon puede necesitar recarga manual."
+else
+  log "AVISO: no se encontró rcin; se omite la recarga de Cinnamon."
+fi
+
+# Autostart only takes effect on the next login. Ensure the dock is available
+# immediately after the Cinnamon refresh, without launching a second instance.
+if command -v plank >/dev/null 2>&1 && ! pgrep -x plank >/dev/null 2>&1; then
+  log "Iniciando Plank."
+  nohup plank >/dev/null 2>&1 &
+fi
+
+log "Instalación/actualización aplicada."
 log "Las copias originales están en: $BACKUP"

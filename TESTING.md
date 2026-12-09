@@ -79,6 +79,8 @@ lectura, sin carpeta compartida. En la VM:
   añadieron reglas finales transparentes para panel/desklets y se limita la
   lista de extensiones a la del anfitrión. Las aserciones de configuración pasan;
   estos overrides aún requieren confirmación visual en el escritorio destino.
+- El instalador ahora invoca `rcin` al final cuando está disponible y lanza Plank
+  si no quedó ejecutándose; se debe validar este refresco en una sesión Cinnamon.
 
 Alcance de la validación: smoke test satisfactorio en Mint 22.3 live. No prueba
 instalaciones persistentes, todas las variantes de distro, login nuevo ni

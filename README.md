@@ -31,7 +31,9 @@ En el checkout usado para instalar:
 ```
 
 `update.sh` hace `git pull --ff-only` si el checkout tiene un remoto configurado y
-luego vuelve a aplicar el payload y la revisión fijada de WhiteSur Icons. También
+luego vuelve a aplicar el payload y la revisión fijada de WhiteSur Icons. Al
+final intenta recargar Cinnamon mediante `rcin` (si está instalado) y arranca
+Plank si no está ejecutándose. También
 se puede invocar el mismo flujo con `./install.sh update`. Si no
 hay remoto (como en esta copia inicial), solo puede aplicar los archivos locales;
 no hay servidor de actualizaciones hasta publicar el repositorio y configurar
