@@ -248,7 +248,7 @@ def apply():
         plank_path = "/net/launchpad/plank/dock1/settings/"
         for key, value in (("position", "'bottom'"), ("icon-size", "48"),
                            ("alignment", "'center'"), ("items-alignment", "'center'"),
-                           ("hide-mode", "'intelligent'"), ("theme", "'Big Sur Dark'"),
+                            ("hide-mode", "'intelligent'"), ("theme", "'Default'"),
                            ("zoom-enabled", "false"), ("show-dock-item", "false"),
                            ("auto-pinning", "true"), ("current-workspace-only", "false"),
                            ("pinned-only", "false"), ("pressure-reveal", "false"),
