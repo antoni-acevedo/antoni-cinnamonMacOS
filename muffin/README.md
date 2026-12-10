@@ -33,11 +33,14 @@ puede dejar la sesión sin escritorio.
 - `src/core/window.c`: ajusta el área de colocación devuelta para ventanas
   acopladas/mosaico (`meta_window_get_tile_area`).
 
-Este archivo contiene **solo el parche de gaps**. El usuario también recuerda
-un cambio separado para mover/cambiar el escritorio mientras se arrastra una
-ventana, pero ese parche no aparece en los archivos, ramas ni historial de este
-checkout. No atribuir esa función a `0001-window-gaps`; localizar el otro diff o
-commit y documentarlo por separado antes de afirmar que está incluido.
+Este archivo contiene **solo el parche de gaps**. El usuario reporta que la
+compilación original de su anfitrión incluía además dos cambios que no están en
+este repositorio: (1) cambiar de escritorio mientras se arrastra una ventana y
+(2) titlebar que toma el color más abundante de la ventana. Sin esos diffs, el
+instalador reconstruye un Muffin que pierde esos comportamientos. El instalador
+ya aplica automáticamente todos los `[0-9]*.patch` numerados de `patches/`:
+para sumarlos basta añadir los archivos como `patches/0002-*.patch` y
+`patches/0003-*.patch`.
 
 Las medidas son píxeles lógicos del rectángulo de ventana. Cada lado se puede
 configurar independientemente. El valor `-1` en un lado significa heredar el

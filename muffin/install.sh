@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-PATCH="$ROOT/patches/0001-window-gaps-muffin-6.8.6.patch"
+PATCH_DIR="$ROOT/patches"
 TARGET_CINNAMON="6.8.4"
 TARGET_MUFFIN="6.8.6"
 
@@ -25,7 +25,13 @@ case "${1:-}" in
   *) usage >&2; exit 2 ;;
 esac
 
-[[ -f "$PATCH" ]] || die "No se encuentra el parche: $PATCH"
+[[ -f "$PATCH_DIR/0001-window-gaps-muffin-6.8.6.patch" ]] || die "No se encuentra el parche de gaps: $PATCH_DIR/0001-window-gaps-muffin-6.8.6.patch"
+PATCH_FILES=()
+for patch_candidate in "$PATCH_DIR"/[0-9]*.patch; do
+  [[ -f "$patch_candidate" ]] || continue
+  PATCH_FILES+=("$patch_candidate")
+done
+((${#PATCH_FILES[@]} > 0)) || die "No hay parches numerados ([0-9]*.patch) en: $PATCH_DIR"
 [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]] || die "Se requiere Linux x86_64."
 command -v pacman >/dev/null || die "Este instalador solo admite Arch Linux/CachyOS (pacman)."
 command -v makepkg >/dev/null || die "Falta makepkg; instala el grupo base-devel."
@@ -177,8 +183,16 @@ if [[ "$ORIGINAL_PACKAGE" != "$ROLLBACK_PACKAGE" ]]; then
 fi
 printf '[muffin-gaps] Paquete original guardado en: %s\n' "$ROLLBACK_PACKAGE"
 
-PATCH_SHA256="$(sha256sum "$PATCH" | awk '{print $1}')"
-cp -- "$PATCH" "$WORK/0001-window-gaps-muffin-6.8.6.patch"
+PATCH_NAMES=()
+PATCH_SUMS=()
+for patch_file in "${PATCH_FILES[@]}"; do
+  patch_name="$(basename "$patch_file")"
+  cp -- "$patch_file" "$WORK/$patch_name"
+  PATCH_NAMES+=("$patch_name")
+  PATCH_SUMS+=("$(sha256sum "$patch_file" | awk '{print $1}')")
+done
+patch_source_lines="$(printf "        '%s'\n" "${PATCH_NAMES[@]}")"
+patch_sum_lines="$(printf "        '%s'\n" "${PATCH_SUMS[@]}")"
 cat > "$WORK/PKGBUILD" <<EOF
 pkgname=muffin
 pkgver=$TARGET_MUFFIN
@@ -204,8 +218,9 @@ fi
 makedepends=('git' 'gobject-introspection' 'gtk-doc' 'meson' 'ninja'
              'wayland-protocols' 'egl-wayland' 'glib2-devel')
 source=('git+https://github.com/linuxmint/muffin.git#tag=$TARGET_MUFFIN'
-        '0001-window-gaps-muffin-6.8.6.patch')
-sha256sums=('SKIP' '$PATCH_SHA256')
+$patch_source_lines)
+sha256sums=('SKIP'
+$patch_sum_lines)
 
 prepare() {
   cd "\$srcdir/muffin"
@@ -213,8 +228,11 @@ prepare() {
     echo 'Unexpected upstream Muffin commit' >&2
     return 1
   }
-  git apply --check "\$srcdir/0001-window-gaps-muffin-6.8.6.patch"
-  git apply "\$srcdir/0001-window-gaps-muffin-6.8.6.patch"
+  local patch_file
+  for patch_file in "\$srcdir"/[0-9]*.patch; do
+    git apply --check "\$patch_file"
+    git apply "\$patch_file"
+  done
 }
 
 build() {
