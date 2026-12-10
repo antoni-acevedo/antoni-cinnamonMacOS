@@ -131,10 +131,11 @@ fi
 read -r -p "Para construir el Muffin parcheado escribe BUILD: " answer
 [[ "$answer" == BUILD ]] || die "Cancelado por el usuario."
 
+BACKUP_DIR="$HOME/.local/state/cinnamon-macos/muffin-backups"
 find_original_package() {
   local file version
   shopt -s nullglob
-  for file in /var/cache/pacman/pkg/muffin-*.pkg.tar.* "$ROLLBACK_CACHE"/muffin-*.pkg.tar.* "$WORK"/compatible-packages/muffin-*.pkg.tar.*; do
+  for file in /var/cache/pacman/pkg/muffin-*.pkg.tar.* "$ROLLBACK_CACHE"/muffin-*.pkg.tar.* "$WORK"/compatible-packages/muffin-*.pkg.tar.* "$BACKUP_DIR"/muffin-*.pkg.tar.*; do
     [[ "$file" == *.sig ]] && continue
     version="$(pacman -Qp "$file" 2>/dev/null | awk '{print $2}')" || continue
     if [[ "$version" == "$MUFFIN_FULL" ]]; then
@@ -164,7 +165,6 @@ if ! ORIGINAL_PACKAGE="$(find_original_package)"; then
   fi
 fi
 
-BACKUP_DIR="$HOME/.local/state/cinnamon-macos/muffin-backups"
 mkdir -p "$BACKUP_DIR"
 ROLLBACK_PACKAGE="$BACKUP_DIR/$(basename "$ORIGINAL_PACKAGE")"
 cp -n -- "$ORIGINAL_PACKAGE" "$ROLLBACK_PACKAGE"
@@ -232,6 +232,12 @@ while IFS= read -r candidate; do
   break
 done < <(find "$WORK" -maxdepth 1 -type f -name 'muffin-*.pkg.tar.*' ! -name '*.sig' -print)
 [[ -n "$PACKAGE_FILE" ]] || die "makepkg no produjo el paquete Muffin principal."
+BUILT_DIR="$HOME/.local/state/cinnamon-macos/muffin-builds"
+mkdir -p "$BUILT_DIR"
+SAVED_PACKAGE="$BUILT_DIR/$(basename "$PACKAGE_FILE")"
+cp -f -- "$PACKAGE_FILE" "$SAVED_PACKAGE"
+PACKAGE_FILE="$SAVED_PACKAGE"
+printf '[muffin-gaps] Paquete compilado guardado en: %s\n' "$PACKAGE_FILE"
 
 printf '\nEl paquete ya está construido. Se instalará mediante pacman y reemplazará Muffin %s.\n' "$MUFFIN_FULL"
 printf 'Rollback: sudo pacman -U -- %q\n' "$ROLLBACK_PACKAGE"
