@@ -21,10 +21,44 @@ puede dejar la sesión sin escritorio.
   visualmente en ejecución. La combinación de versiones indicada es objetivo,
   no garantía de funcionamiento.
 
-El parche agrega `window-gap` y ajustes por borde `window-gap-top/right/bottom/left`
-al esquema de GSettings; `-1` hereda el gap base y abajo usa base + 8 px. Los
-gaps se aplican a ventanas maximizadas o acopladas. **No fija ningún valor**:
-por ejemplo, 80 px deben configurarse aparte después de instalar.
+## Qué cambia el parche
+
+`patches/0001-window-gaps-muffin-6.8.6.patch` modifica tres partes de Muffin:
+
+- `data/org.cinnamon.muffin.gschema.xml.in`: declara cinco claves enteras en
+  `org.cinnamon.muffin`: `window-gap` (gap base), más
+  `window-gap-top`, `window-gap-right`, `window-gap-bottom` y `window-gap-left`.
+- `src/core/constraints.c`: reduce y desplaza el rectángulo objetivo al
+  maximizar una ventana que no esté en estado `META_WINDOW_TILED_MAXIMIZED`.
+- `src/core/window.c`: ajusta el área de colocación devuelta para ventanas
+  acopladas/mosaico (`meta_window_get_tile_area`).
+
+Las medidas son píxeles lógicos del rectángulo de ventana. Cada lado se puede
+configurar independientemente. El valor `-1` en un lado significa heredar el
+gap base; las dimensiones resultantes se limitan a un mínimo de 1 px. El parche
+no cambia el dibujo de bordes/sombras, no añade controles a la interfaz gráfica
+de Cinnamon y no configura automáticamente un perfil de gaps.
+
+**Importante: los valores predeterminados sí crean un gap inferior de 8 px.**
+`window-gap` tiene valor inicial `0`, los otros tres lados heredan ese valor,
+pero `window-gap-bottom` empieza en `-1` y Muffin lo interpreta como gap base
+`+ 8`. Por tanto, para quitar todos los gaps hay que establecer también el
+inferior a `0`. Para obtener 80 px uniformes, configura el gap base a `80` y el
+inferior explícitamente a `80`; si queda en `-1`, abajo será `88`.
+
+Ejemplos (no los ejecuta el instalador):
+
+```bash
+gsettings set org.cinnamon.muffin window-gap 80
+gsettings set org.cinnamon.muffin window-gap-bottom 80
+# Desactivar todos los gaps, incluido el margen inferior predeterminado:
+gsettings set org.cinnamon.muffin window-gap 0
+gsettings set org.cinnamon.muffin window-gap-bottom 0
+```
+
+La clave base admite enteros desde `0`; las claves por lado admiten `-1` o más.
+No uses valores extremos: aunque el tamaño calculado se limita a 1 px, el parche
+no limita cuánto desplaza el origen de la ventana.
 
 ## Instalar en Arch Linux/CachyOS
 
