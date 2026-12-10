@@ -29,24 +29,25 @@ por ejemplo, 80 px deben configurarse aparte después de instalar.
 ## Instalar en Arch Linux/CachyOS
 
 `./muffin/install.sh` es un instalador independiente y **no lo ejecuta el
-instalador general**. Comprueba los paquetes disponibles: solo continúa si los
-repositorios ofrecen Cinnamon 6.8.4 y Muffin 6.8.6. Si la pareja instalada no
-coincide, puede alinearla a esas versiones antes de construir el parcheado, tras
-una confirmación explícita. En Arch, si los repositorios ya avanzaron, recupera
-los paquetes firmados de esas versiones del Arch Linux Archive. Advierte del
-riesgo, exige snapshot/TTY y guarda el paquete original de Muffin para poder
-revertir el parche. Para volver al sistema anterior completo, restaura el
-snapshot. Las actualizaciones de la distribución pueden reemplazar el paquete
-parcheado.
+instalador general**. Comprueba las versiones y solo construye el parche para
+Cinnamon 6.8.4 y Muffin 6.8.6. Si la pareja instalada no coincide y los
+repositorios ya avanzaron, en Arch Linux y CachyOS puede ofrecer alinearla con
+paquetes oficiales firmados de esas versiones del Arch Linux Archive, tras la
+confirmación explícita `ALIGN`. En CachyOS esto mezcla paquetes oficiales de
+Arch con el sistema CachyOS; verifica que las firmas se acepten y que las
+dependencias sean compatibles. Haz snapshot antes de continuar y conserva una
+TTY: el instalador guarda el Muffin original para revertir el parche, pero para
+restaurar Cinnamon y el sistema completo hay que restaurar el snapshot. Las
+actualizaciones de la distribución pueden reemplazar el paquete parcheado.
 
 ```bash
 ./muffin/install.sh --dry-run
 ./muffin/install.sh
 ```
 
-El instalador solo soporta Arch Linux/CachyOS x86_64 y requiere que sus
-repositorios ofrezcan la pareja indicada. No admite Mint/Ubuntu/Debian. No lo
-ejecutes en el anfitrión; la primera instalación corresponde a una VM desechable.
+El instalador solo soporta Arch Linux/CachyOS x86_64; no admite
+Mint/Ubuntu/Debian. No lo ejecutes en el anfitrión; la primera instalación
+corresponde a una VM desechable.
 
 ## Preparar una copia de fuente manualmente
 

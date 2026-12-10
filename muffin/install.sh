@@ -61,7 +61,8 @@ if [[ "$CINNAMON_VERSION" != "$TARGET_CINNAMON" || "$MUFFIN_VERSION" != "$TARGET
     ALIGNMENT_SOURCE=archive
     CINNAMON_SYNC="6.8.4-1"
     MUFFIN_SYNC="6.8.6-1"
-    [[ "$(. /etc/os-release && printf '%s' "${ID:-}")" == arch ]] || die "Los repositorios CachyOS no ofrecen la pareja objetivo; no se mezclarán paquetes Arch archivados."
+    DISTRO_ID="$(. /etc/os-release && printf '%s' "${ID:-}")"
+    [[ "$DISTRO_ID" == arch || "$DISTRO_ID" == cachyos ]] || die "Los repositorios no ofrecen la pareja objetivo y la descarga archivada solo se admite en Arch Linux o CachyOS."
   fi
   NEED_ALIGNMENT=1
 fi
@@ -93,10 +94,12 @@ en una VM desechable con snapshot y conserva acceso a una TTY.
 
 Si las versiones instaladas no coinciden, primero se instalarán Cinnamon $CINNAMON_SYNC
 y Muffin $MUFFIN_SYNC desde los repositorios configurados o, si ya avanzaron,
-desde los paquetes oficiales archivados de Arch. Haz snapshot antes de
-continuar: esta operación actualiza el entorno Cinnamon y puede dejar la sesión
-gráfica inutilizable. Las actualizaciones de la distribución pueden sustituir el
-paquete personalizado. Solo se continuará si el repositorio ofrece la pareja exacta.
+desde los paquetes oficiales archivados de Arch. En CachyOS esto mezcla
+paquetes oficiales de Arch con el sistema CachyOS; verifica las firmas y
+dependencias y haz snapshot antes de continuar. Esta operación actualiza el
+entorno Cinnamon y puede dejar la sesión gráfica inutilizable. Las actualizaciones
+de la distribución pueden sustituir el paquete personalizado. Solo se continuará
+si la pareja instalada coincide exactamente con las versiones objetivo.
 EOF
 if (( NEED_ALIGNMENT )); then
   read -r -p "Para instalar la pareja compatible en este sistema escribe ALIGN: " answer
