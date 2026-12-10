@@ -1,0 +1,474 @@
+diff --git a/data/org.cinnamon.muffin.gschema.xml.in b/data/org.cinnamon.muffin.gschema.xml.in
+index de98813..cdc60da 100644
+--- a/data/org.cinnamon.muffin.gschema.xml.in
++++ b/data/org.cinnamon.muffin.gschema.xml.in
+@@ -155,6 +155,15 @@
+       </description>
+     </key>
+ 
++    <key name="titlebar-window-color" type="b">
++      <default>false</default>
++      <summary>Color titlebars with the window's dominant color</summary>
++      <description>
++        If enabled, each window's titlebar background uses the most common
++        color found in that window's contents.
++      </description>
++    </key>
++
+     <key name="center-new-windows" type="b">
+       <default>false</default>
+       <summary>Obsolete — not used</summary>
+diff --git a/src/compositor/meta-window-actor.c b/src/compositor/meta-window-actor.c
+index 11bbe22..64b85fe 100644
+--- a/src/compositor/meta-window-actor.c
++++ b/src/compositor/meta-window-actor.c
+@@ -33,7 +33,9 @@
+ #include "compositor/meta-surface-actor.h"
+ #include "compositor/meta-window-actor-private.h"
+ #include "core/boxes-private.h"
++#include "core/frame.h"
+ #include "core/window-private.h"
++#include "meta/prefs.h"
+ #include "meta/window.h"
+ 
+ #ifdef HAVE_WAYLAND
+@@ -79,6 +81,8 @@ typedef struct _MetaWindowActorPrivate
+ 
+   guint             updates_frozen         : 1;
+   guint             first_frame_state      : 2; /* FirstFrameState */
++
++  guint             color_sample_timeout_id;
+ } MetaWindowActorPrivate;
+ 
+ enum
+@@ -100,6 +104,7 @@ enum
+ 
+ static void meta_window_actor_dispose    (GObject *object);
+ static void meta_window_actor_constructed (GObject *object);
++static void meta_window_actor_start_color_sampling (MetaWindowActor *self);
+ static void meta_window_actor_set_property (GObject       *object,
+                                             guint         prop_id,
+                                             const GValue *value,
+@@ -370,7 +375,159 @@ init_surface_actor (MetaWindowActor *self)
+     surface_actor = NULL;
+ 
+   if (surface_actor)
+-    meta_window_actor_assign_surface_actor (self, surface_actor);
++    {
++      meta_window_actor_assign_surface_actor (self, surface_actor);
++      meta_window_actor_start_color_sampling (self);
++    }
++}
++
++/* Titlebar dominant color sampling (see the titlebar-window-color pref).
++ * Grabs a small centered crop of the window contents every so often and
++ * keeps the most common opaque color in a 4-bit-per-channel histogram.
++ */
++#define COLOR_SAMPLE_INTERVAL_MS 600
++#define COLOR_SAMPLE_MAX_DIM 128
++
++static void
++meta_window_actor_update_dominant_color (MetaWindowActor *self)
++{
++  MetaWindowActorPrivate *priv =
++    meta_window_actor_get_instance_private (self);
++  MetaWindow *window = priv->window;
++  cairo_surface_t *image;
++  float actor_w, actor_h;
++  MetaRectangle clip;
++  const uint8_t *data;
++  int width, height, stride, x, y, i, best;
++  gsize sample_count = 0, best_count = 0;
++  static gsize counts[4096];
++  static gsize sum_r[4096], sum_g[4096], sum_b[4096];
++
++  if (!window || !priv->surface)
++    return;
++
++  if (!meta_prefs_get_titlebar_window_color ())
++    return;
++
++  if (meta_window_actor_is_destroyed (self) ||
++      !clutter_actor_is_visible (CLUTTER_ACTOR (self)))
++    return;
++
++  clutter_actor_get_size (CLUTTER_ACTOR (self), &actor_w, &actor_h);
++  if (actor_w < 16.f || actor_h < 16.f)
++    return;
++
++  clip.width = MIN ((int) actor_w, COLOR_SAMPLE_MAX_DIM);
++  clip.height = MIN ((int) actor_h, COLOR_SAMPLE_MAX_DIM);
++  clip.x = ((int) actor_w - clip.width) / 2;
++  clip.y = ((int) actor_h - clip.height) / 2;
++
++  image = meta_window_actor_get_image (self, &clip);
++  if (!image)
++    return;
++
++  cairo_surface_flush (image);
++  if (cairo_image_surface_get_format (image) != CAIRO_FORMAT_ARGB32)
++    {
++      cairo_surface_destroy (image);
++      return;
++    }
++
++  width = cairo_image_surface_get_width (image);
++  height = cairo_image_surface_get_height (image);
++  stride = cairo_image_surface_get_stride (image);
++  data = cairo_image_surface_get_data (image);
++
++  if (!data || width <= 0 || height <= 0)
++    {
++      cairo_surface_destroy (image);
++      return;
++    }
++
++  memset (counts, 0, sizeof (counts));
++  memset (sum_r, 0, sizeof (sum_r));
++  memset (sum_g, 0, sizeof (sum_g));
++  memset (sum_b, 0, sizeof (sum_b));
++
++  for (y = 0; y < height; y++)
++    {
++      const uint8_t *row = data + y * stride;
++
++      for (x = 0; x < width; x++)
++        {
++          guint32 pixel = *(const guint32 *) (row + x * 4);
++          guint32 a = pixel >> 24;
++          guint32 r = (pixel >> 16) & 0xFF;
++          guint32 g = (pixel >> 8) & 0xFF;
++          guint32 b = pixel & 0xFF;
++          int idx;
++
++          /* ARGB32 is premultiplied; skip anything not fully opaque */
++          if (a < 200)
++            continue;
++
++          idx = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4);
++          counts[idx]++;
++          sum_r[idx] += r;
++          sum_g[idx] += g;
++          sum_b[idx] += b;
++          sample_count++;
++        }
++    }
++
++  if (sample_count == 0)
++    {
++      cairo_surface_destroy (image);
++      return;
++    }
++
++  best = -1;
++  for (i = 0; i < 4096; i++)
++    {
++      if (counts[i] > best_count)
++        {
++          best_count = counts[i];
++          best = i;
++        }
++    }
++
++  /* The winning bucket should hold a real share of the window */
++  if (best >= 0 && best_count * 10 >= sample_count)
++    {
++      gint rgb = ((gint) (sum_r[best] / best_count) << 16) |
++                 ((gint) (sum_g[best] / best_count) << 8) |
++                 (gint) (sum_b[best] / best_count);
++
++      if (rgb != window->dominant_color)
++        {
++          window->dominant_color = rgb;
++          if (window->frame)
++            meta_frame_queue_draw (window->frame);
++        }
++    }
++
++  cairo_surface_destroy (image);
++}
++
++static gboolean
++meta_window_actor_color_sample_timeout (gpointer data)
++{
++  meta_window_actor_update_dominant_color (META_WINDOW_ACTOR (data));
++  return G_SOURCE_CONTINUE;
++}
++
++static void
++meta_window_actor_start_color_sampling (MetaWindowActor *self)
++{
++  MetaWindowActorPrivate *priv =
++    meta_window_actor_get_instance_private (self);
++
++  if (priv->color_sample_timeout_id)
++    return;
++
++  priv->color_sample_timeout_id = g_timeout_add (COLOR_SAMPLE_INTERVAL_MS,
++                                                 meta_window_actor_color_sample_timeout,
++                                                 self);
+ }
+ 
+ static void
+@@ -433,6 +590,12 @@ meta_window_actor_dispose (GObject *object)
+ 
+   g_clear_signal_handler (&priv->stage_views_changed_id, self);
+ 
++  if (priv->color_sample_timeout_id)
++    {
++      g_source_remove (priv->color_sample_timeout_id);
++      priv->color_sample_timeout_id = 0;
++    }
++
+   meta_compositor_remove_window_actor (compositor, self);
+ 
+   g_clear_object (&priv->window);
+diff --git a/src/core/prefs.c b/src/core/prefs.c
+index 124dd15..c486702 100644
+--- a/src/core/prefs.c
++++ b/src/core/prefs.c
+@@ -125,6 +125,7 @@ static int   drag_threshold;
+ static gboolean resize_with_right_button = FALSE;
+ static gboolean edge_tiling = FALSE;
+ static gboolean edge_resistance_window = TRUE;
++static gboolean titlebar_window_color = FALSE;
+ static gboolean force_fullscreen = TRUE;
+ static gboolean auto_maximize = TRUE;
+ static gboolean show_fallback_app_menu = TRUE;
+@@ -432,6 +433,13 @@ static MetaBoolPreference preferences_bool[] =
+       },
+       &edge_resistance_window,
+     },
++    {
++      { "titlebar-window-color",
++        SCHEMA_MUFFIN,
++        META_PREF_TITLEBAR_WINDOW_COLOR,
++      },
++      &titlebar_window_color,
++    },
+     {
+       { "workspaces-only-on-primary",
+         SCHEMA_MUFFIN,
+@@ -2461,6 +2469,12 @@ meta_prefs_get_edge_resistance_window (void)
+   return edge_resistance_window;
+ }
+ 
++gboolean
++meta_prefs_get_titlebar_window_color (void)
++{
++  return titlebar_window_color;
++}
++
+ gboolean
+ meta_prefs_get_tile_maximize (void)
+ {
+diff --git a/src/core/window-private.h b/src/core/window-private.h
+index 2a1320d..e3d368f 100644
+--- a/src/core/window-private.h
++++ b/src/core/window-private.h
+@@ -249,6 +249,10 @@ struct _MetaWindow
+   MetaTileMode saved_tile_mode;
+   int tile_monitor_number;
+ 
++  /* Most common color of the window contents, packed 0xRRGGBB; -1 unknown.
++   * Computed by the compositor (see meta-window-actor.c). */
++  gint dominant_color;
++
+   struct {
+     MetaEdgeConstraint top;
+     MetaEdgeConstraint right;
+diff --git a/src/core/window.c b/src/core/window.c
+index e4489b7..aa5dcc1 100644
+--- a/src/core/window.c
++++ b/src/core/window.c
+@@ -1200,6 +1200,7 @@ _meta_window_shared_new (MetaDisplay         *display,
+   window->tile_monitor_number = -1;
+   window->tile_vfraction = -1.;
+   window->tile_hfraction = -1.;
++  window->dominant_color = -1;
+   window->shaded = FALSE;
+   window->initially_iconic = FALSE;
+   window->minimized = FALSE;
+@@ -8260,6 +8261,21 @@ meta_window_get_workspace (MetaWindow *window)
+     return window->workspace;
+ }
+ 
++/**
++ * meta_window_get_dominant_color:
++ * @window: a #MetaWindow
++ *
++ * Returns the most common color of the window's contents as computed by
++ * the compositor, packed as 0xRRGGBB, or -1 if it is not known yet.
++ *
++ * Returns: packed RGB color, or -1
++ */
++gint
++meta_window_get_dominant_color (MetaWindow *window)
++{
++  return window->dominant_color;
++}
++
+ gboolean
+ meta_window_is_on_all_workspaces (MetaWindow *window)
+ {
+diff --git a/src/meta/prefs.h b/src/meta/prefs.h
+index 591d031..563bdb2 100644
+--- a/src/meta/prefs.h
++++ b/src/meta/prefs.h
+@@ -127,7 +127,8 @@ typedef enum
+   META_PREF_BRING_WINDOWS_TO_CURRENT_WORKSPACE,
+   META_PREF_INVERT_WORKSPACE_FLIP_DIRECTION,
+   META_PREF_PREVENT_FOCUS_STEALING,
+-  META_PREF_SCANOUT_FULLSCREEN_WINDOWS
++  META_PREF_SCANOUT_FULLSCREEN_WINDOWS,
++  META_PREF_TITLEBAR_WINDOW_COLOR
+ } MetaPreference;
+ 
+ typedef void (* MetaPrefsChangedFunc) (MetaPreference pref,
+@@ -220,6 +221,9 @@ gboolean                    meta_prefs_get_tile_maximize      (void);
+ META_EXPORT
+ gboolean                    meta_prefs_get_auto_maximize      (void);
+ 
++META_EXPORT
++gboolean                    meta_prefs_get_titlebar_window_color (void);
++
+ META_EXPORT
+ MetaPlacementMode           meta_prefs_get_new_window_placement_mode (void);
+ 
+diff --git a/src/meta/window.h b/src/meta/window.h
+index 8cd52b6..3777009 100644
+--- a/src/meta/window.h
++++ b/src/meta/window.h
+@@ -152,6 +152,9 @@ MetaWindowType meta_window_get_window_type (MetaWindow *window);
+ META_EXPORT
+ MetaWorkspace *meta_window_get_workspace (MetaWindow *window);
+ 
++META_EXPORT
++gint      meta_window_get_dominant_color (MetaWindow *window);
++
+ META_EXPORT
+ int      meta_window_get_monitor (MetaWindow *window);
+ 
+diff --git a/src/ui/frames.c b/src/ui/frames.c
+index 9b121e9..b47c4aa 100644
+--- a/src/ui/frames.c
++++ b/src/ui/frames.c
+@@ -61,6 +61,7 @@ static void meta_ui_frame_update_prelit_control (MetaUIFrame     *frame,
+ 
+ static void meta_frames_font_changed          (MetaFrames *frames);
+ static void meta_frames_button_layout_changed (MetaFrames *frames);
++static void meta_frames_titlebar_color_changed (MetaFrames *frames);
+ 
+ 
+ static GdkRectangle*    control_rect (MetaFrameControl   control,
+@@ -153,6 +154,9 @@ prefs_changed_callback (MetaPreference pref,
+     case META_PREF_GTK_THEME:
+       meta_frames_style_updated (GTK_WIDGET (data));
+       break;
++    case META_PREF_TITLEBAR_WINDOW_COLOR:
++      meta_frames_titlebar_color_changed (META_FRAMES (data));
++      break;
+     default:
+       break;
+     }
+@@ -328,6 +332,13 @@ meta_frames_button_layout_changed (MetaFrames *frames)
+                         queue_draw_func, frames);
+ }
+ 
++static void
++meta_frames_titlebar_color_changed (MetaFrames *frames)
++{
++  g_hash_table_foreach (frames->frames,
++                        queue_draw_func, frames);
++}
++
+ static void
+ reattach_style_func (gpointer key, gpointer value, gpointer data)
+ {
+@@ -1714,6 +1725,12 @@ meta_ui_frame_paint (MetaUIFrame  *frame,
+ 
+   meta_prefs_get_button_layout (&button_layout);
+ 
++  /* Titlebar color override: applies only while this frame is drawn */
++  if (meta_prefs_get_titlebar_window_color ())
++    meta_theme_set_dominant_color (meta_window_get_dominant_color (frame->meta_window));
++  else
++    meta_theme_set_dominant_color (-1);
++
+   client_rect = meta_window_x11_get_client_rect (window_x11);
+   meta_window_stage_to_protocol_size (frame->meta_window,
+                                       client_rect.width, client_rect.height,
+@@ -1732,6 +1749,8 @@ meta_ui_frame_paint (MetaUIFrame  *frame,
+                          button_states,
+                          mini_icon);
+ 
++  meta_theme_set_dominant_color (-1);
++
+   if (frame->is_frozen)
+     {
+       meta_window_x11_thaw_commits (frame->meta_window);
+diff --git a/src/ui/theme-private.h b/src/ui/theme-private.h
+index 269dbe8..e0bbf41 100644
+--- a/src/ui/theme-private.h
++++ b/src/ui/theme-private.h
+@@ -262,6 +262,11 @@ void meta_theme_get_frame_borders (MetaTheme         *theme,
+                                    MetaFrameFlags     flags,
+                                    MetaFrameBorders  *borders);
+ 
++/* Per-window titlebar color override (titlebar-window-color pref); the
++ * caller sets it to a packed 0xRRGGBB right before drawing that window's
++ * frame and resets it to -1 afterwards. -1 means "use the theme". */
++void meta_theme_set_dominant_color (gint color);
++
+ void meta_theme_calc_geometry (MetaTheme              *theme,
+                                MetaStyleInfo          *style_info,
+                                MetaFrameType           type,
+diff --git a/src/ui/theme.c b/src/ui/theme.c
+index e77e1c1..05b1e2f 100644
+--- a/src/ui/theme.c
++++ b/src/ui/theme.c
+@@ -33,6 +33,17 @@
+ 
+ static void scale_border (GtkBorder *border, double factor);
+ 
++/* Packed 0xRRGGBB titlebar override for the window being drawn, or -1.
++ * Set by frames.c around each frame draw; see meta_theme_set_dominant_color.
++ */
++static gint current_dominant_color = -1;
++
++void
++meta_theme_set_dominant_color (gint color)
++{
++  current_dominant_color = color;
++}
++
+ static MetaFrameLayout *
+ meta_frame_layout_new  (void)
+ {
+@@ -778,9 +789,23 @@ meta_frame_layout_draw_with_style (MetaFrameLayout         *layout,
+   titlebar_rect.height = borders->visible.top / scale;
+ 
+   style = style_info->styles[META_STYLE_ELEMENT_TITLEBAR];
+-  gtk_render_background (style, cr,
+-                         titlebar_rect.x, titlebar_rect.y,
+-                         titlebar_rect.width, titlebar_rect.height);
++  if (current_dominant_color >= 0)
++    {
++      cairo_save (cr);
++      cairo_set_source_rgb (cr,
++                            ((current_dominant_color >> 16) & 0xFF) / 255.0,
++                            ((current_dominant_color >> 8) & 0xFF) / 255.0,
++                            (current_dominant_color & 0xFF) / 255.0);
++      cairo_rectangle (cr,
++                       titlebar_rect.x, titlebar_rect.y,
++                       titlebar_rect.width, titlebar_rect.height);
++      cairo_fill (cr);
++      cairo_restore (cr);
++    }
++  else
++    gtk_render_background (style, cr,
++                           titlebar_rect.x, titlebar_rect.y,
++                           titlebar_rect.width, titlebar_rect.height);
+   gtk_render_frame (style, cr,
+                     titlebar_rect.x, titlebar_rect.y,
+                     titlebar_rect.width, titlebar_rect.height);

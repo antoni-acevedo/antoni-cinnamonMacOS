@@ -2,7 +2,11 @@
 set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-PATCH="$ROOT/patches/0001-window-gaps-muffin-6.8.6.patch"
+PATCHES=(
+  "$ROOT/patches/0001-window-gaps-muffin-6.8.6.patch"
+  "$ROOT/patches/0002-edge-workspace-flip-muffin-6.8.6.patch"
+  "$ROOT/patches/0003-titlebar-dominant-color-muffin-6.8.6.patch"
+)
 TARGET_CINNAMON="6.8.4"
 TARGET_MUFFIN="6.8.6"
 
@@ -10,7 +14,8 @@ usage() {
   cat <<'EOF'
 Uso: ./muffin/install.sh [--dry-run|--help]
 
-Construye un paquete Muffin con gaps e instala el paquete mediante pacman.
+Construye un paquete Muffin con gaps, cambio de escritorio al arrastrar al
+borde y titlebar con color dominante, e instala el paquete mediante pacman.
 Solo para Arch Linux/CachyOS con Cinnamon 6.8.4 y Muffin 6.8.6.
 El instalador general ./install.sh no invoca este script.
 EOF
@@ -25,7 +30,9 @@ case "${1:-}" in
   *) usage >&2; exit 2 ;;
 esac
 
-[[ -f "$PATCH" ]] || die "No se encuentra el parche: $PATCH"
+for patch_file in "${PATCHES[@]}"; do
+  [[ -f "$patch_file" ]] || die "No se encuentra el parche: $patch_file"
+done
 [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]] || die "Se requiere Linux x86_64."
 command -v pacman >/dev/null || die "Este instalador solo admite Arch Linux/CachyOS (pacman)."
 command -v makepkg >/dev/null || die "Falta makepkg; instala el grupo base-devel."
@@ -177,13 +184,25 @@ if [[ "$ORIGINAL_PACKAGE" != "$ROLLBACK_PACKAGE" ]]; then
 fi
 printf '[muffin-gaps] Paquete original guardado en: %s\n' "$ROLLBACK_PACKAGE"
 
-PATCH_SHA256="$(sha256sum "$PATCH" | awk '{print $1}')"
-cp -- "$PATCH" "$WORK/0001-window-gaps-muffin-6.8.6.patch"
+PATCH_NAMES=()
+PATCH_SHAS=()
+PATCH_NAMES_FLAT=""
+for patch_file in "${PATCHES[@]}"; do
+  name="$(basename "$patch_file")"
+  PATCH_NAMES+=("$name")
+  PATCH_SHAS+=("$(sha256sum "$patch_file" | awk '{print $1}')")
+  PATCH_NAMES_FLAT+=" $name"
+  cp -- "$patch_file" "$WORK/$name"
+done
+PATCH_NAMES_FLAT="${PATCH_NAMES_FLAT# }"
+PATCH_NAMES_LIST="$(printf "        '%s'\n" "${PATCH_NAMES[@]}")"
+PATCH_SHAS_LIST="$(printf "        '%s'\n" "${PATCH_SHAS[@]}")"
+
 cat > "$WORK/PKGBUILD" <<EOF
 pkgname=muffin
 pkgver=$TARGET_MUFFIN
-pkgrel=4
-pkgdesc='Cinnamon window manager based on Mutter, with configurable window gaps'
+pkgrel=5
+pkgdesc='Cinnamon window manager based on Mutter, with window gaps, edge workspace flip and dominant-color titlebars'
 arch=('x86_64')
 url='https://github.com/linuxmint/muffin'
 license=('GPL-2.0-or-later')
@@ -204,8 +223,9 @@ fi
 makedepends=('git' 'gobject-introspection' 'gtk-doc' 'meson' 'ninja'
              'wayland-protocols' 'egl-wayland' 'glib2-devel')
 source=('git+https://github.com/linuxmint/muffin.git#tag=$TARGET_MUFFIN'
-        '0001-window-gaps-muffin-6.8.6.patch')
-sha256sums=('SKIP' '$PATCH_SHA256')
+$PATCH_NAMES_LIST)
+sha256sums=('SKIP'
+$PATCH_SHAS_LIST)
 
 prepare() {
   cd "\$srcdir/muffin"
@@ -213,8 +233,10 @@ prepare() {
     echo 'Unexpected upstream Muffin commit' >&2
     return 1
   }
-  git apply --check "\$srcdir/0001-window-gaps-muffin-6.8.6.patch"
-  git apply "\$srcdir/0001-window-gaps-muffin-6.8.6.patch"
+  for patch in $PATCH_NAMES_FLAT; do
+    git apply --check "\$srcdir/\$patch"
+    git apply "\$srcdir/\$patch"
+  done
 }
 
 build() {

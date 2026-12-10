@@ -1,9 +1,18 @@
-# Muffin opcional: gaps de ventanas
+# Muffin opcional: gaps, cambio de escritorio al arrastrar y titlebar con color dominante
 
-Esta carpeta contiene un parche separado para que quien necesite gaps mayores
-de 64 px pueda reconstruir Muffin. **No lo ejecuta ni lo instala
-`install.sh`**: Muffin es el compositor de Cinnamon y un binario incompatible
-puede dejar la sesión sin escritorio.
+Esta carpeta contiene tres parches separados para que quien quiera esas
+funciones pueda reconstruir Muffin. **No los ejecuta ni los instala
+`install.sh` general**: Muffin es el compositor de Cinnamon y un binario
+incompatible puede dejar la sesión sin escritorio.
+
+Los parches (sobre Muffin 6.8.6, en ese orden; ver `patches/README.md`):
+
+1. `0001` — gaps configurables por borde (`window-gap`, `window-gap-top/right/bottom/left`).
+2. `0002` — cambio de escritorio al arrastrar una ventana contra el borde
+   izquierdo/derecho del monitor (dwell de 400 ms; un cambio por contacto).
+3. `0003` — titlebar con el color más común de la ventana, activable con
+   `gsettings set org.cinnamon.muffin titlebar-window-color true`. Ningún valor
+   se fija solo: los gaps y la clave del titlebar se configuran aparte.
 
 ## Versión objetivo
 
@@ -21,7 +30,7 @@ puede dejar la sesión sin escritorio.
   visualmente en ejecución. La combinación de versiones indicada es objetivo,
   no garantía de funcionamiento.
 
-## Qué cambia el parche
+## Qué cambia cada parche
 
 `patches/0001-window-gaps-muffin-6.8.6.patch` modifica tres partes de Muffin:
 
@@ -33,11 +42,22 @@ puede dejar la sesión sin escritorio.
 - `src/core/window.c`: ajusta el área de colocación devuelta para ventanas
   acopladas/mosaico (`meta_window_get_tile_area`).
 
-Este archivo contiene **solo el parche de gaps**. El usuario también recuerda
-un cambio separado para mover/cambiar el escritorio mientras se arrastra una
-ventana, pero ese parche no aparece en los archivos, ramas ni historial de este
-checkout. No atribuir esa función a `0001-window-gaps`; localizar el otro diff o
-commit y documentarlo por separado antes de afirmar que está incluido.
+`patches/0002-edge-workspace-flip-muffin-6.8.6.patch` añade el cambio de
+escritorio al arrastrar: con el puntero pegado al borde izquierdo/derecho del
+monitor durante 400 ms, Muffin activa el escritorio vecino y lleva consigo la
+ventana arrastrada. Un cambio por contacto con el borde (hay que alejarse del
+borde para volver a activarlo); cancela el preview de tiling al cambiar.
+
+`patches/0003-titlebar-dominant-color-muffin-6.8.6.patch` añade la clave
+booleana `titlebar-window-color` al esquema. Activada, el compositor muestrea
+cada 600 ms un recorte central de cada ventana visible, calcula su color más
+común (histograma de 4 bits por canal) y el titlebar usa ese color en lugar del
+fondo del tema; los bordes y el texto del titlebar siguen viniendo del tema.
+Con la clave en `false` el titlebar es exactamente el del tema.
+
+```bash
+gsettings set org.cinnamon.muffin titlebar-window-color true
+```
 
 Las medidas son píxeles lógicos del rectángulo de ventana. Cada lado se puede
 configurar independientemente. El valor `-1` en un lado significa heredar el
@@ -77,8 +97,8 @@ no limita cuánto desplaza el origen de la ventana.
 > cronología, evidencia, rollback y pruebas pendientes. Además, compilar con
 > `-Dintrospection=false` quitó `Clutter-0.typelib`, requerido por Cinnamon al
 > iniciar: ese fallo dejó sin sesión gráfica al anfitrión. La opción ya está
-> eliminada del instalador y el paquete ahora se genera como `6.8.6-4` con
-> introspección activada; el resultado sigue sin estar validado visualmente en
+> eliminada del instalador y el paquete ahora se genera con introspección
+> activada; el resultado sigue sin estar validado visualmente en
 > una sesión Cinnamon real. El aviso documenta el riesgo, no sustituye esa prueba.
 
 `./muffin/install.sh` es un instalador independiente y **no lo ejecuta el

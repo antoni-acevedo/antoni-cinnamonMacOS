@@ -1,0 +1,164 @@
+diff --git a/src/core/display-private.h b/src/core/display-private.h
+index 05b2f31..839ab9d 100644
+--- a/src/core/display-private.h
++++ b/src/core/display-private.h
+@@ -176,6 +176,15 @@ struct _MetaDisplay
+   int           grab_tile_target_monitor;
+   int         grab_latest_motion_x;
+   int         grab_latest_motion_y;
++
++  /* Edge workspace flip: while dragging a window with the pointer held
++   * against a monitor's left/right edge, switch to the neighbouring
++   * workspace after a short dwell. One flip per edge contact.
++   */
++  guint       edge_flip_timeout_id;
++  MetaMotionDirection edge_flip_direction;
++  gboolean    edge_flip_zone_active;
++
+   guint       grab_have_pointer : 1;
+   guint       grab_have_keyboard : 1;
+   guint       grab_frame_action : 1;
+diff --git a/src/core/display.c b/src/core/display.c
+index cb5a0f2..042dfec 100644
+--- a/src/core/display.c
++++ b/src/core/display.c
+@@ -2014,6 +2014,13 @@ meta_display_end_grab_op (MetaDisplay *display,
+    * up to date. */
+   display->grab_op = META_GRAB_OP_NONE;
+ 
++  if (display->edge_flip_timeout_id)
++    {
++      g_source_remove (display->edge_flip_timeout_id);
++      display->edge_flip_timeout_id = 0;
++    }
++  display->edge_flip_zone_active = FALSE;
++
+   if (display->event_route == META_EVENT_ROUTE_WINDOW_OP)
+     {
+       /* Clear out the edge cache */
+diff --git a/src/core/window.c b/src/core/window.c
+index e4489b7..0ddd000 100644
+--- a/src/core/window.c
++++ b/src/core/window.c
+@@ -138,6 +138,10 @@ static void     update_move           (MetaWindow   *window,
+                                        int           x,
+                                        int           y);
+ static gboolean update_move_timeout   (gpointer data);
++static void     update_move_edge_workspace_flip (MetaWindow *window,
++                                                 int         x,
++                                                 int         y);
++static gboolean edge_workspace_flip_timeout     (gpointer data);
+ static void     update_resize         (MetaWindow   *window,
+                                        gboolean      snap,
+                                        int           x,
+@@ -6920,6 +6924,101 @@ update_move_maybe_tile (MetaWindow *window,
+     window->tile_monitor_number = logical_monitor->number;
+ }
+ 
++/* Edge workspace flip (drag a window against the screen edge to change
++ * workspace). Threshold and dwell are deliberately small so the flip does
++ * not fight edge tiling, which triggers on release instead.
++ */
++#define EDGE_FLIP_THRESHOLD 10
++#define EDGE_FLIP_DELAY_MS 400
++
++static gboolean
++edge_workspace_flip_timeout (gpointer data)
++{
++  MetaDisplay *display = data;
++  MetaWindow *window;
++  MetaWorkspace *workspace, *neighbor;
++
++  display->edge_flip_timeout_id = 0;
++
++  window = display->grab_window;
++  if (!window || !meta_grab_op_is_moving (display->grab_op))
++    return FALSE;
++
++  workspace = meta_window_get_workspace (window);
++  if (!workspace)
++    return FALSE;
++
++  neighbor = meta_workspace_get_neighbor (workspace,
++                                          display->edge_flip_direction);
++  if (neighbor && neighbor != workspace)
++    {
++      guint32 timestamp = meta_display_get_current_time_roundtrip (display);
++
++      /* The dragged window comes along to the new workspace */
++      display->preview_tile_mode = META_TILE_NONE;
++      window->tile_monitor_number = -1;
++      meta_workspace_activate (neighbor, timestamp);
++      meta_window_change_workspace (window, neighbor);
++    }
++
++  return FALSE;
++}
++
++static void
++update_move_edge_workspace_flip (MetaWindow *window,
++                                 int         x,
++                                 int         y)
++{
++  MetaBackend *backend = meta_get_backend ();
++  MetaMonitorManager *monitor_manager =
++    meta_backend_get_monitor_manager (backend);
++  MetaDisplay *display = window->display;
++  MetaLogicalMonitor *monitor;
++  gboolean at_edge = FALSE;
++  MetaMotionDirection direction = META_MOTION_LEFT;
++
++  monitor = meta_monitor_manager_get_logical_monitor_at (monitor_manager, x, y);
++  if (monitor)
++    {
++      if (x - monitor->rect.x <= EDGE_FLIP_THRESHOLD)
++        {
++          direction = META_MOTION_LEFT;
++          at_edge = TRUE;
++        }
++      else if (monitor->rect.x + monitor->rect.width - 1 - x <= EDGE_FLIP_THRESHOLD)
++        {
++          direction = META_MOTION_RIGHT;
++          at_edge = TRUE;
++        }
++    }
++
++  if (!at_edge)
++    {
++      display->edge_flip_zone_active = FALSE;
++      if (display->edge_flip_timeout_id)
++        {
++          g_source_remove (display->edge_flip_timeout_id);
++          display->edge_flip_timeout_id = 0;
++        }
++      return;
++    }
++
++  if (display->edge_flip_timeout_id)
++    return; /* Flip already pending */
++
++  /* One flip per edge contact: leave the edge zone and come back to
++   * flip again. */
++  if (display->edge_flip_zone_active &&
++      display->edge_flip_direction == direction)
++    return;
++
++  display->edge_flip_zone_active = TRUE;
++  display->edge_flip_direction = direction;
++  display->edge_flip_timeout_id = g_timeout_add (EDGE_FLIP_DELAY_MS,
++                                                 edge_workspace_flip_timeout,
++                                                 display);
++}
++
+ static void
+ update_move (MetaWindow  *window,
+              gboolean     snap,
+@@ -6985,6 +7084,8 @@ update_move (MetaWindow  *window,
+       update_move_maybe_tile (window, shake_threshold, x, y);
+     }
+ 
++  update_move_edge_workspace_flip (window, x, y);
++
+   /* shake loose (unmaximize) maximized or tiled window if dragged beyond
+    * the threshold in the Y direction. Tiled windows can also be pulled
+    * loose via X motion. The fact you can 'slide' one-way-maximized
