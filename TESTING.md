@@ -182,6 +182,15 @@ prueba de que Muffin funcione en el escritorio.
   al arrastrar una ventana. No existe un segundo parche de ese tipo en este
   checkout: solo está `muffin/patches/0001-window-gaps-muffin-6.8.6.patch`.
   Solicitar/localizar el archivo o commit de ese cambio; no inventar su contenido.
+- Tras instalar `6.8.6-4` el usuario confirmó que el flujo funciona, pero reportó
+  que al Muffin reconstruido le faltan dos comportamientos de su compilación
+  original: (1) cambiar de escritorio mientras se mantiene arrastrada una ventana
+  y (2) titlebar que toma el color más abundante de la ventana. Esos parches
+  nunca se subieron a este repositorio; recuperar los archivos `.patch` desde el
+  PC donde se compiló la versión original o desde la otra sesión, guardarlos como
+  `muffin/patches/0002-*.patch` y `0003-*.patch`, y verificar que aplican sobre
+  el commit `aae4394`. El instalador (`2451cc9`+) ya genera el PKGBUILD con todos
+  los parches numerados, sus SHA-256 y los aplica en orden en `prepare()`.
 - En una ejecución posterior, el usuario llegó a `BUILD` y el script intentó
   obtener el rollback con la versión completa `muffin=6.8.6-3`; CachyOS respondió
   `no se ha encontrado el paquete`. **Corregido:** el rollback ahora es siempre el
