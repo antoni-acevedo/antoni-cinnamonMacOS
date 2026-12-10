@@ -101,6 +101,67 @@ lectura, sin carpeta compartida. En la VM:
   `/net/launchpad/plank/docks/dock1/`; la última prueba confirmó el selector
   visual de `Big Sur Dark`.
 
+### Incidente del instalador Muffin en CachyOS (10 dic 2026)
+
+**Estado: regresión gráfica reportada en el anfitrión; no repetir la instalación
+en CachyOS ni considerar la combinación funcional hasta diagnosticarla en una VM
+CachyOS desechable.** La prueba anterior solo verificó compilación/instalación en
+Arch live; no verificó una sesión Cinnamon gráfica. El éxito de pacman no es una
+prueba de que Muffin funcione en el escritorio.
+
+#### Reproducción y cronología
+
+- En el anfitrión CachyOS el usuario observó inicialmente Cinnamon `6.8.5-1.1` y
+  Muffin `6.8.7-1.1`. `./muffin/install.sh` abortaba con:
+  `Los repositorios CachyOS no ofrecen la pareja objetivo; no se mezclarán paquetes Arch archivados.`
+- El commit `44eacbb` quitó ese bloqueo para CachyOS y permitió instalar desde
+  Arch Linux Archive Cinnamon `6.8.4-1` y Muffin `6.8.6-1` después de la
+  confirmación `ALIGN`, verificando firmas. **Esto fue un cambio no validado en
+  CachyOS y no debe tomarse como una solución segura.**
+- El usuario confirmó `ALIGN`, luego `BUILD`; `makepkg` terminó y generó
+  Muffin `6.8.6-2`. En un primer intento no se ingresó exactamente `INSTALL`,
+  por lo que el script canceló antes de instalar. El paquete compilado estaba
+  dentro de `WORK` y se borró al salir; el paquete original de rollback sí quedó
+  guardado.
+- El commit `e8246bc` añadió búsqueda del Muffin original en el directorio de
+  backups y copia del paquete construido a `~/.local/state/cinnamon-macos/muffin-builds/`.
+  Después el usuario confirmó `INSTALL`; pacman finalizó sus hooks sin errores.
+- Después de reiniciar, el usuario informó que las ventanas no se veían
+  normalmente / el escritorio gráfico falló. No hay todavía logs del arranque
+  fallido ni confirmación de que el rollback se haya ejecutado correctamente.
+- El instalador indicó este paquete de rollback en ese anfitrión:
+  `$HOME/.local/state/cinnamon-macos/muffin-backups/muffin-6.8.6-1-x86_64.pkg.tar.zst`.
+  La restauración sugerida es `sudo pacman -U -- <esa ruta>` y reiniciar. Para
+  recuperar también Cinnamon y demás paquetes reemplazados, usar el snapshot
+  completo previo; el script solo guarda explícitamente el paquete Muffin.
+
+#### Evidencia, hipótesis y trabajo pendiente
+
+- **Confirmado:** la ruta de fallback a paquetes Arch se ejecutó en un sistema
+  CachyOS; se sustituyeron paquetes del entorno Cinnamon antes de compilar. El
+  Muffin parcheado se instaló según pacman, pero el escritorio falló tras
+  reiniciar.
+- **No confirmado:** la causa exacta del fallo gráfico. No afirmar que el parche
+  de gaps sea la causa única ni que la solución sea solo cambiar opciones Meson.
+- **Hipótesis a discriminar:** incompatibilidad al mezclar paquetes oficiales
+  Arch con bibliotecas/configuración de CachyOS; opciones de compilación que no
+  coinciden con el PKGBUILD de CachyOS; incompatibilidad concreta del Muffin
+  6.8.6 parcheado con el stack gráfico presente. La compilación usada configura
+  Meson con `--prefix=/usr --buildtype=plain -Dtests=false
+  -Dinstalled_tests=false -Dintrospection=false`; en la salida de Arch aparecían
+  `Wayland=true` y `Native Backend=true`. No se compararon estas opciones con el
+  paquete oficial CachyOS.
+- **No probado visualmente:** abrir sesión Cinnamon, decoración y visibilidad de
+  ventanas, gaps, varios monitores, suspensión/reanudación y reinicio usando el
+  Muffin parcheado. El test Arch se hizo en live ISO sin escritorio Cinnamon
+  gráfico; compilación e instalación no cubren estas pruebas.
+- **Siguiente paso obligatorio para otra IA:** verificar que el anfitrión fue
+  restaurado; obtener `journalctl -b -1` y coredumps del arranque fallido;
+  comparar PKGBUILD/opciones Meson y dependencias de CachyOS; reproducir en una
+  VM CachyOS con snapshot antes de cambiar código o recomendar otra instalación.
+  Hasta entonces, deshabilitar o bloquear la ruta que instala paquetes Arch
+  archivados en CachyOS. Mantener la confirmación `ALIGN` y el rollback/snapshot.
+
 Alcance de la validación: smoke test satisfactorio en Mint 22.3 live. No prueba
 instalaciones persistentes, todas las variantes de distro, login nuevo ni
 compatibilidad de gaps personalizados.

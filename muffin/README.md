@@ -28,17 +28,25 @@ por ejemplo, 80 px deben configurarse aparte después de instalar.
 
 ## Instalar en Arch Linux/CachyOS
 
+> **Incidente conocido en CachyOS (10 dic 2026):** después de alinear Cinnamon y
+> Muffin con paquetes oficiales archivados de Arch e instalar el Muffin parcheado
+> 6.8.6-2, el usuario reportó que tras reiniciar las ventanas no se mostraban
+> normalmente. La causa sigue sin diagnosticar. **No ejecutes esta ruta en un
+> anfitrión CachyOS ni asumas que es compatible** hasta reproducir y validar la
+> sesión gráfica en una VM CachyOS desechable. Ver `../TESTING.md` para la
+> cronología, evidencia, rollback y pruebas pendientes. El código actual aún
+> permite esa ruta; el aviso documenta el riesgo, no lo corrige.
+
 `./muffin/install.sh` es un instalador independiente y **no lo ejecuta el
 instalador general**. Comprueba las versiones y solo construye el parche para
-Cinnamon 6.8.4 y Muffin 6.8.6. Si la pareja instalada no coincide y los
-repositorios ya avanzaron, en Arch Linux y CachyOS puede ofrecer alinearla con
-paquetes oficiales firmados de esas versiones del Arch Linux Archive, tras la
-confirmación explícita `ALIGN`. En CachyOS esto mezcla paquetes oficiales de
-Arch con el sistema CachyOS; verifica que las firmas se acepten y que las
-dependencias sean compatibles. Haz snapshot antes de continuar y conserva una
-TTY: el instalador guarda el Muffin original para revertir el parche, pero para
-restaurar Cinnamon y el sistema completo hay que restaurar el snapshot. Las
-actualizaciones de la distribución pueden reemplazar el paquete parcheado.
+Cinnamon 6.8.4 y Muffin 6.8.6. El código actual permite alinear paquetes de
+Arch Linux y CachyOS con paquetes oficiales firmados del Arch Linux Archive,
+tras la confirmación `ALIGN`; sin embargo, esa ruta falló gráficamente en un
+anfitrión CachyOS y **no debe usarse allí** hasta completar el diagnóstico y
+validarla en una VM CachyOS. En Arch también se requiere snapshot y TTY. El
+instalador guarda Muffin para rollback, pero para restaurar Cinnamon y el sistema
+completo hay que restaurar el snapshot. Las actualizaciones de la distribución
+pueden reemplazar el paquete parcheado.
 
 ```bash
 ./muffin/install.sh --dry-run
