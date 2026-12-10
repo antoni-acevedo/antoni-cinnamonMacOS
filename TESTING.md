@@ -127,8 +127,9 @@ prueba de que Muffin funcione en el escritorio.
   backups y copia del paquete construido a `~/.local/state/cinnamon-macos/muffin-builds/`.
   Después el usuario confirmó `INSTALL`; pacman finalizó sus hooks sin errores.
 - Después de reiniciar, el usuario informó que las ventanas no se veían
-  normalmente / el escritorio gráfico falló. No hay todavía logs del arranque
-  fallido ni confirmación de que el rollback se haya ejecutado correctamente.
+  normalmente / el escritorio gráfico falló. Los logs no se inspeccionaron en
+  este checkout; otra sesión reportó después el diagnóstico del typelib abajo.
+  No hay confirmación aquí de que el rollback se haya ejecutado correctamente.
 - El instalador indicó este paquete de rollback en ese anfitrión:
   `$HOME/.local/state/cinnamon-macos/muffin-backups/muffin-6.8.6-1-x86_64.pkg.tar.zst`.
   La restauración sugerida es `sudo pacman -U -- <esa ruta>` y reiniciar. Para
@@ -141,8 +142,9 @@ prueba de que Muffin funcione en el escritorio.
   CachyOS; se sustituyeron paquetes del entorno Cinnamon antes de compilar. El
   Muffin parcheado se instaló según pacman, pero el escritorio falló tras
   reiniciar.
-- **No confirmado:** la causa exacta del fallo gráfico. No afirmar que el parche
-  de gaps sea la causa única ni que la solución sea solo cambiar opciones Meson.
+- **No confirmado:** la causa exacta de todos los síntomas gráficos. No afirmar
+  que el parche de gaps sea la causa única. Hay un diagnóstico adicional de otra
+  sesión (ver abajo), pero su corrección aún no está probada en este checkout.
 - **Hipótesis a discriminar:** incompatibilidad al mezclar paquetes oficiales
   Arch con bibliotecas/configuración de CachyOS; opciones de compilación que no
   coinciden con el PKGBUILD de CachyOS; incompatibilidad concreta del Muffin
@@ -156,11 +158,32 @@ prueba de que Muffin funcione en el escritorio.
   Muffin parcheado. El test Arch se hizo en live ISO sin escritorio Cinnamon
   gráfico; compilación e instalación no cubren estas pruebas.
 - **Siguiente paso obligatorio para otra IA:** verificar que el anfitrión fue
-  restaurado; obtener `journalctl -b -1` y coredumps del arranque fallido;
-  comparar PKGBUILD/opciones Meson y dependencias de CachyOS; reproducir en una
-  VM CachyOS con snapshot antes de cambiar código o recomendar otra instalación.
+  restaurado; inspeccionar `journalctl -b -1` y coredumps, comparar
+  PKGBUILD/opciones Meson y dependencias de CachyOS;
+  reproducir en una VM CachyOS con snapshot antes de cambiar código o recomendar otra instalación.
   Hasta entonces, deshabilitar o bloquear la ruta que instala paquetes Arch
   archivados en CachyOS. Mantener la confirmación `ALIGN` y el rollback/snapshot.
+
+#### Diagnóstico posterior reportado por otra sesión (pendiente de integrar)
+
+- El usuario compartió un reporte de otra sesión que atribuye el fallo de inicio
+  de Cinnamon a `-Dintrospection=false` en `muffin/install.sh`: el paquete
+  resultante carecía de `Clutter-0.typelib`, que Cinnamon importa desde
+  JavaScript. Según ese reporte, el log confirmó la ausencia y restaurar el
+  Muffin original devolvió el typelib. Esto explica el error de inicio descrito
+  allí; no prueba por sí solo que explique todos los síntomas visuales.
+- Esa sesión reportó haber quitado `-Dintrospection=false`, cambiado el paquete
+  a `muffin 6.8.6-3` y comenzado otra compilación. **Ese cambio no está en este
+  checkout:** `muffin/install.sh` todavía contiene `-Dintrospection=false` y
+  `pkgrel=2`. La sesión también terminó mostrando `rcin: Cinnamon muerto —
+  relanzando...`; el resultado de la reconstrucción y recuperación no está
+  confirmado aquí. Integrar el cambio solo después de revisar el diff y verificar
+  que el paquete contiene `Clutter-0.typelib`; luego probar inicio de sesión y
+  rendering en VM CachyOS.
+- El usuario también recuerda un parche distinto para mover/cambiar el escritorio
+  al arrastrar una ventana. No existe un segundo parche de ese tipo en este
+  checkout: solo está `muffin/patches/0001-window-gaps-muffin-6.8.6.patch`.
+  Solicitar/localizar el archivo o commit de ese cambio; no inventar su contenido.
 
 Alcance de la validación: smoke test satisfactorio en Mint 22.3 live. No prueba
 instalaciones persistentes, todas las variantes de distro, login nuevo ni

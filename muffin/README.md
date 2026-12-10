@@ -33,6 +33,12 @@ puede dejar la sesión sin escritorio.
 - `src/core/window.c`: ajusta el área de colocación devuelta para ventanas
   acopladas/mosaico (`meta_window_get_tile_area`).
 
+Este archivo contiene **solo el parche de gaps**. El usuario también recuerda
+un cambio separado para mover/cambiar el escritorio mientras se arrastra una
+ventana, pero ese parche no aparece en los archivos, ramas ni historial de este
+checkout. No atribuir esa función a `0001-window-gaps`; localizar el otro diff o
+commit y documentarlo por separado antes de afirmar que está incluido.
+
 Las medidas son píxeles lógicos del rectángulo de ventana. Cada lado se puede
 configurar independientemente. El valor `-1` en un lado significa heredar el
 gap base; las dimensiones resultantes se limitan a un mínimo de 1 px. El parche
@@ -68,8 +74,11 @@ no limita cuánto desplaza el origen de la ventana.
 > normalmente. La causa sigue sin diagnosticar. **No ejecutes esta ruta en un
 > anfitrión CachyOS ni asumas que es compatible** hasta reproducir y validar la
 > sesión gráfica en una VM CachyOS desechable. Ver `../TESTING.md` para la
-> cronología, evidencia, rollback y pruebas pendientes. El código actual aún
-> permite esa ruta; el aviso documenta el riesgo, no lo corrige.
+> cronología, evidencia, rollback y pruebas pendientes. Además, se reportó que
+> compilar con `-Dintrospection=false` quitó `Clutter-0.typelib`, requerido por
+> Cinnamon al iniciar. El checkout actual todavía contiene esa opción; no usar
+> el paquete hasta integrar y verificar la corrección. El aviso documenta el
+> riesgo, no lo corrige.
 
 `./muffin/install.sh` es un instalador independiente y **no lo ejecuta el
 instalador general**. Comprueba las versiones y solo construye el parche para
