@@ -184,6 +184,16 @@ prueba de que Muffin funcione en el escritorio.
   al arrastrar una ventana. No existe un segundo parche de ese tipo en este
   checkout: solo está `muffin/patches/0001-window-gaps-muffin-6.8.6.patch`.
   Solicitar/localizar el archivo o commit de ese cambio; no inventar su contenido.
+- En una ejecución posterior, el usuario llegó a `BUILD` y el script intentó
+  obtener el rollback con la versión completa `muffin=6.8.6-3`; CachyOS respondió
+  `no se ha encontrado el paquete`. El respaldo previamente impreso es
+  `muffin-6.8.6-1-x86_64.pkg.tar.zst`. La búsqueda actual exige que la versión del
+  paquete de rollback coincida exactamente con la versión instalada, por lo que
+  descarta ese respaldo al cambiar solo el `pkgrel` de `-1` a `-3`; luego intenta
+  descargar del repo una versión local que este no publica. Corregir la búsqueda
+  para reutilizar el paquete original guardado y verificado aunque cambie el
+  `pkgrel` del Muffin parcheado; no seleccionar como rollback otro paquete
+  parcheado. La ejecución reportada terminó antes de construir/instalar.
 
 Alcance de la validación: smoke test satisfactorio en Mint 22.3 live. No prueba
 instalaciones persistentes, todas las variantes de distro, login nuevo ni
