@@ -132,13 +132,18 @@ read -r -p "Para construir el Muffin parcheado escribe BUILD: " answer
 [[ "$answer" == BUILD ]] || die "Cancelado por el usuario."
 
 BACKUP_DIR="$HOME/.local/state/cinnamon-macos/muffin-backups"
+# El rollback es siempre el paquete oficial sin parche (pkgrel 1 del archivo de
+# Arch). Nuestras compilaciones parcheadas usan pkgrel >= 2, así que exigir esa
+# versión evita guardar un paquete parcheado como si fuera el original, incluso
+# cuando el Muffin instalado ya es una compilación propia.
+ORIGINAL_VERSION="$TARGET_MUFFIN-1"
 find_original_package() {
   local file version
   shopt -s nullglob
-  for file in /var/cache/pacman/pkg/muffin-*.pkg.tar.* "$ROLLBACK_CACHE"/muffin-*.pkg.tar.* "$WORK"/compatible-packages/muffin-*.pkg.tar.* "$BACKUP_DIR"/muffin-*.pkg.tar.*; do
+  for file in "$BACKUP_DIR"/muffin-*.pkg.tar.* /var/cache/pacman/pkg/muffin-*.pkg.tar.* "$ROLLBACK_CACHE"/muffin-*.pkg.tar.* "$WORK"/compatible-packages/muffin-*.pkg.tar.*; do
     [[ "$file" == *.sig ]] && continue
     version="$(pacman -Qp "$file" 2>/dev/null | awk '{print $2}')" || continue
-    if [[ "$version" == "$MUFFIN_FULL" ]]; then
+    if [[ "$version" == "$ORIGINAL_VERSION" ]]; then
       printf '%s\n' "$file"
       return 0
     fi
@@ -148,26 +153,28 @@ find_original_package() {
 
 if ! ORIGINAL_PACKAGE="$(find_original_package)"; then
   if [[ "$ALIGNMENT_SOURCE" == archive ]]; then
-    ORIGINAL_PACKAGE="$WORK/compatible-packages/muffin-$MUFFIN_SYNC-x86_64.pkg.tar.zst"
+    ORIGINAL_PACKAGE="$WORK/compatible-packages/muffin-$ORIGINAL_VERSION-x86_64.pkg.tar.zst"
     [[ -f "$ORIGINAL_PACKAGE" ]] || die "No se encuentra el paquete Muffin archivado usado para alinear versiones."
   else
-    printf '[muffin-gaps] No está en caché el paquete original muffin %s; intentando descargar esa versión exacta.\n' "$MUFFIN_FULL"
-    if sudo pacman -Sw --cachedir "$ROLLBACK_CACHE" --noconfirm "muffin=$MUFFIN_FULL"; then
+    printf '[muffin-gaps] No hay copia local del paquete original muffin %s; intentando descargarlo.\n' "$ORIGINAL_VERSION"
+    if sudo pacman -Sw --cachedir "$ROLLBACK_CACHE" --noconfirm "muffin=$ORIGINAL_VERSION"; then
       ORIGINAL_PACKAGE="$(find_original_package)" || die "La descarga no produjo el paquete original exacto; no se instalará nada."
-    elif [[ "$(. /etc/os-release && printf '%s' "${ID:-}")" == arch && "$MUFFIN_FULL" == 6.8.6-1 ]]; then
-      ORIGINAL_PACKAGE="$WORK/rollback-cache/muffin-$MUFFIN_FULL-x86_64.pkg.tar.zst"
+    elif [[ "$(. /etc/os-release && printf '%s' "${ID:-}")" == arch ]]; then
+      ORIGINAL_PACKAGE="$WORK/rollback-cache/muffin-$ORIGINAL_VERSION-x86_64.pkg.tar.zst"
       curl -fL "https://archive.archlinux.org/packages/m/muffin/${ORIGINAL_PACKAGE##*/}" -o "$ORIGINAL_PACKAGE"
       curl -fL "https://archive.archlinux.org/packages/m/muffin/${ORIGINAL_PACKAGE##*/}.sig" -o "$ORIGINAL_PACKAGE.sig"
       pacman-key --verify "$ORIGINAL_PACKAGE.sig" "$ORIGINAL_PACKAGE" || die "Firma oficial inválida para el paquete Muffin de rollback."
     else
-      die "No se pudo obtener el paquete original para rollback."
+      die "No se pudo obtener el paquete original muffin $ORIGINAL_VERSION para rollback; coloca ese paquete verificado en $BACKUP_DIR."
     fi
   fi
 fi
 
 mkdir -p "$BACKUP_DIR"
 ROLLBACK_PACKAGE="$BACKUP_DIR/$(basename "$ORIGINAL_PACKAGE")"
-cp -n -- "$ORIGINAL_PACKAGE" "$ROLLBACK_PACKAGE"
+if [[ "$ORIGINAL_PACKAGE" != "$ROLLBACK_PACKAGE" ]]; then
+  cp -n -- "$ORIGINAL_PACKAGE" "$ROLLBACK_PACKAGE"
+fi
 printf '[muffin-gaps] Paquete original guardado en: %s\n' "$ROLLBACK_PACKAGE"
 
 PATCH_SHA256="$(sha256sum "$PATCH" | awk '{print $1}')"
@@ -175,7 +182,7 @@ cp -- "$PATCH" "$WORK/0001-window-gaps-muffin-6.8.6.patch"
 cat > "$WORK/PKGBUILD" <<EOF
 pkgname=muffin
 pkgver=$TARGET_MUFFIN
-pkgrel=2
+pkgrel=4
 pkgdesc='Cinnamon window manager based on Mutter, with configurable window gaps'
 arch=('x86_64')
 url='https://github.com/linuxmint/muffin'
@@ -213,7 +220,7 @@ prepare() {
 build() {
   cd "\$srcdir/muffin"
   meson setup build --prefix=/usr --buildtype=plain \\
-    -Dtests=false -Dinstalled_tests=false -Dintrospection=false
+    -Dtests=false -Dinstalled_tests=false
   ninja -C build
 }
 

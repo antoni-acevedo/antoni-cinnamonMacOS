@@ -172,28 +172,26 @@ prueba de que Muffin funcione en el escritorio.
   JavaScript. Según ese reporte, el log confirmó la ausencia y restaurar el
   Muffin original devolvió el typelib. Esto explica el error de inicio descrito
   allí; no prueba por sí solo que explique todos los síntomas visuales.
-- Esa sesión reportó haber quitado `-Dintrospection=false`, cambiado el paquete
-  a `muffin 6.8.6-3` y comenzado otra compilación. **Ese cambio no está en este
-  checkout:** `muffin/install.sh` todavía contiene `-Dintrospection=false` y
-  `pkgrel=2`. La sesión también terminó mostrando `rcin: Cinnamon muerto —
-  relanzando...`; el resultado de la reconstrucción y recuperación no está
-  confirmado aquí. Integrar el cambio solo después de revisar el diff y verificar
-  que el paquete contiene `Clutter-0.typelib`; luego probar inicio de sesión y
-  rendering en VM CachyOS.
+- Esa sesión reportó haber quitado `-Dintrospection=false` y compilado como
+  `6.8.6-3`; ese cambio no llegó a este repositorio, pero ya está integrado por
+  otra vía: `muffin/install.sh` ya no pasa `-Dintrospection=false` y genera el
+  paquete como `muffin 6.8.6-4` (introspección activada, opción por defecto de
+  upstream). Sigue pendiente confirmar visualmente el inicio de sesión y el
+  render con ese paquete en una VM CachyOS con snapshot.
 - El usuario también recuerda un parche distinto para mover/cambiar el escritorio
   al arrastrar una ventana. No existe un segundo parche de ese tipo en este
   checkout: solo está `muffin/patches/0001-window-gaps-muffin-6.8.6.patch`.
   Solicitar/localizar el archivo o commit de ese cambio; no inventar su contenido.
 - En una ejecución posterior, el usuario llegó a `BUILD` y el script intentó
   obtener el rollback con la versión completa `muffin=6.8.6-3`; CachyOS respondió
-  `no se ha encontrado el paquete`. El respaldo previamente impreso es
-  `muffin-6.8.6-1-x86_64.pkg.tar.zst`. La búsqueda actual exige que la versión del
-  paquete de rollback coincida exactamente con la versión instalada, por lo que
-  descarta ese respaldo al cambiar solo el `pkgrel` de `-1` a `-3`; luego intenta
-  descargar del repo una versión local que este no publica. Corregir la búsqueda
-  para reutilizar el paquete original guardado y verificado aunque cambie el
-  `pkgrel` del Muffin parcheado; no seleccionar como rollback otro paquete
-  parcheado. La ejecución reportada terminó antes de construir/instalar.
+  `no se ha encontrado el paquete`. **Corregido:** el rollback ahora es siempre el
+  paquete oficial sin parche `muffin-$TARGET_MUFFIN-1` (`6.8.6-1`), buscado
+  primero en los respaldos guardados y después en caché; un paquete parcheado
+  (`pkgrel >= 2`) nunca se guarda como original. Verificado con simulación: con
+  Muffin `6.8.6-3` instalado y respaldo `6.8.6-1` presente, el flujo
+  `BUILD`/`INSTALL` completo termina e instala el paquete `6.8.6-4`; sin copia
+  local aborta antes de construir con un mensaje que indica dónde colocar el
+  paquete verificado.
 
 Alcance de la validación: smoke test satisfactorio en Mint 22.3 live. No prueba
 instalaciones persistentes, todas las variantes de distro, login nuevo ni

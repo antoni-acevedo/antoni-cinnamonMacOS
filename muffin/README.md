@@ -74,11 +74,12 @@ no limita cuánto desplaza el origen de la ventana.
 > normalmente. La causa sigue sin diagnosticar. **No ejecutes esta ruta en un
 > anfitrión CachyOS ni asumas que es compatible** hasta reproducir y validar la
 > sesión gráfica en una VM CachyOS desechable. Ver `../TESTING.md` para la
-> cronología, evidencia, rollback y pruebas pendientes. Además, se reportó que
-> compilar con `-Dintrospection=false` quitó `Clutter-0.typelib`, requerido por
-> Cinnamon al iniciar. El checkout actual todavía contiene esa opción; no usar
-> el paquete hasta integrar y verificar la corrección. El aviso documenta el
-> riesgo, no lo corrige.
+> cronología, evidencia, rollback y pruebas pendientes. Además, compilar con
+> `-Dintrospection=false` quitó `Clutter-0.typelib`, requerido por Cinnamon al
+> iniciar: ese fallo dejó sin sesión gráfica al anfitrión. La opción ya está
+> eliminada del instalador y el paquete ahora se genera como `6.8.6-4` con
+> introspección activada; el resultado sigue sin estar validado visualmente en
+> una sesión Cinnamon real. El aviso documenta el riesgo, no sustituye esa prueba.
 
 `./muffin/install.sh` es un instalador independiente y **no lo ejecuta el
 instalador general**. Comprueba las versiones y solo construye el parche para
